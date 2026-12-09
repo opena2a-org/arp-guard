@@ -193,11 +193,19 @@ When an event matches a rule, ARP takes the rule's action. A config with no `rul
 | `mcp-exploitation-detected` | a `threat` from `mcp-protocol` at `high` or `critical` | `alert` |
 | `a2a-spoofing-detected` | a `threat` from `a2a-protocol` at `high` or `critical` | `alert` |
 
-By severity, that comes to this:
+By severity, that comes to this, for the five rules that read the severity:
 
-- At `critical`, a `threat` gets `kill`. One from the prompt, MCP or A2A interceptor matches a second rule and gets `alert` as well. A `violation` gets `alert`.
-- At `high`, a `threat` from the prompt, MCP or A2A interceptor gets `alert`, and so does a `violation`. A `threat` from the process, network or filesystem monitor gets no action.
-- At `medium`, `low` and `info`, only `anomaly-burst` and `credential-leak-detected` act.
+| Severity | Event | Action |
+|---|---|---|
+| `critical` | a `threat` from the prompt, MCP or A2A interceptor | `kill`, which has no process to stop, and `alert` |
+| `critical` | a `threat` from the process, network or filesystem monitor | `kill` |
+| `critical` | a `violation` | `alert` |
+| `high` | a `threat` from the prompt, MCP or A2A interceptor | `alert` |
+| `high` | a `threat` from the process, network or filesystem monitor | none |
+| `high` | a `violation` | `alert` |
+| `medium`, `low` or `info` | a `threat` or a `violation` | none |
+
+The other two rules do not read the severity, so each adds its `alert` at any severity: `credential-leak-detected`, for a `threat` from `prompt` whose `data.patternId` is `OL-001`, and `anomaly-burst`, for an `anomaly` that is at least the 10th event in the last 60 seconds. An `anomaly` before that and a `normal` event get no action at any severity.
 
 `alert` calls the callback set with `arp.setAlertCallback()`. `kill` sends `SIGTERM` to the process whose id the event carries in `data.pid`. An event from the prompt, MCP or A2A interceptor carries no process id, so a `kill` it triggers stops nothing and is logged as failed. For PI-001 in the README's interceptor example, `enforcement.jsonl` in the data directory gets a `kill` line with `"success":false` and `"reason":"No PID to kill"`, beside an `alert` line for PI-001 and one for DE-001.
 
@@ -217,6 +225,25 @@ The behavioral twin is on unless the config turns it off, so it is on for the RE
 {"agentId":"my-agent","sessionId":"...","sequenceNum":1,"eventType":"TOOL_CALL","capability":"unknown","toolName":null,"argHash":"...","timestampDelta":...,"wallClock":...,"responseSize":0,"responseCode":0,"l0Decision":"alert"}
 ```
 
-`agentId` is the config's `agentName`, and `sessionId` is one id for each `AgentRuntimeProtection` instance. `argHash` is the first 16 hex characters of the SHA-256 hash of the event's `data` as JSON. `l0Decision` reads `alert` for a `threat` or a `violation` and for an event at `high` or `critical`, and `allow` for the others. After its first 100 events, the twin also appends the events it scores as anomalous, with their score, to `l1-escalations.jsonl` in the same directory.
+A line has these twelve fields:
+
+| Field | Holds |
+|---|---|
+| `agentId` | the config's `agentName` |
+| `sessionId` | one id for each `AgentRuntimeProtection` instance |
+| `sequenceNum` | the place of the line among those of the instance, counted from 1 |
+| `eventType` | `EXTERNAL_CALL`, `MEMORY_READ`, `MCP_CALL` or `CAPABILITY_CHECK` when the event's `data.source`, or without one its `data.monitor`, holds `network`, `filesystem`, `mcp` or `capability`, in that order, and `TOOL_CALL` otherwise |
+| `capability` | the event's `data.capability`, or without one its `data.type`, as a string, and `unknown` without either |
+| `toolName` | the event's `data.toolName` as a string, and `null` without one |
+| `argHash` | the first 16 hex characters of the SHA-256 hash of the event's `data` as JSON |
+| `timestampDelta` | the milliseconds since the instance's line before it, and for its first line since the constructor |
+| `wallClock` | the time the twin read the event, in milliseconds as `Date.now()` returns it |
+| `responseSize` | the event's `data.responseSize` when that is a number, and `0` otherwise |
+| `responseCode` | `1` when the event's `data.error` is truthy, and `0` otherwise |
+| `l0Decision` | `alert` for a `threat` or a `violation` and for an event at `high` or `critical`, and `allow` for the others |
+
+`eventType` is not read from the event's `source`: the line for a match of the MCP interceptor, whose `data` has neither `source` nor `monitor`, reads `TOOL_CALL`, with the tool's name in `toolName`. A line holds neither the event's description nor its `data`, only the hash and the values the table says are read from it.
+
+After its first 100 events, the twin also appends the events it scores as anomalous, with their score, to `l1-escalations.jsonl` in the same directory.
 
 To turn the twin off, and with it both files under the home directory, set `intelligence: { runtimeTwin: { enabled: false } }`, which keeps L2 on, or `intelligence: { enabled: false }`, which turns L2 off as well. To check that either took effect, call `arp.getRuntimeTwin()`: on the published engine it returns `null` when the twin is off, and a twin that is on means L2 is on as well.

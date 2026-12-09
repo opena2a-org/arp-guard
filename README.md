@@ -135,7 +135,21 @@ On the published engine, a call made before it returns `{ detected: false, match
 
 Each match is then checked against the default rules: PI-001, at `critical`, gets an `alert` and a `kill`, which finds no process to stop for a prompt and is logged as failed, and DE-001, at `high`, an `alert`.
 
-[Default rules](docs/runtime-monitoring.md#default-rules) gives the action each rule takes, by severity.
+With the default rules, the action an event gets depends on its severity:
+
+| Severity | Event | Action |
+|---|---|---|
+| `critical` | a `threat` from the prompt, MCP or A2A interceptor | `kill`, which has no process to stop, and `alert` |
+| `critical` | a `threat` from the process, network or filesystem monitor | `kill` |
+| `critical` | a `violation` | `alert` |
+| `high` | a `threat` from the prompt, MCP or A2A interceptor | `alert` |
+| `high` | a `threat` from the process, network or filesystem monitor | none |
+| `high` | a `violation` | `alert` |
+| `medium`, `low` or `info` | a `threat` or a `violation` | none |
+
+An event from the prompt, MCP or A2A interceptor carries no process id, so the `kill` it gets at `critical` stops nothing and is logged as failed.
+
+[Default rules](docs/runtime-monitoring.md#default-rules) gives the action each rule takes, by severity, and the two rules that act at any severity.
 
 The MCP and A2A interceptors are in [docs/runtime-monitoring.md](docs/runtime-monitoring.md#ai-layer-interceptors).
 
@@ -153,7 +167,13 @@ ARP keeps its event and enforcement logs in `.opena2a/arp` under the working dir
 
 While the behavioral twin is on, as it is in the first example, it also logs each event after `start()` to `.opena2a/arp/events.jsonl` under your home directory.
 
-Each file ARP writes, and how to turn the twin off, is in [docs/runtime-monitoring.md](docs/runtime-monitoring.md#files-arp-writes).
+A line of that log is a JSON object with the fields `agentId`, `sessionId`, `sequenceNum`, `eventType`, `capability`, `toolName`, `argHash`, `timestampDelta`, `wallClock`, `responseSize`, `responseCode` and `l0Decision`.
+
+`argHash` is a hash of the event's `data`: a line holds neither the data as a whole nor the event's description.
+
+To turn that log off, set `intelligence: { runtimeTwin: { enabled: false } }`, which keeps L2 on, or `intelligence: { enabled: false }`, which turns L2 off as well.
+
+Each file ARP writes, and what each field of a line holds, is in [docs/runtime-monitoring.md](docs/runtime-monitoring.md#files-arp-writes).
 
 ## AI-Layer Scanning
 
