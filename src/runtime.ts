@@ -16,6 +16,7 @@ import {
   type ProxyConfig,
 } from '@opena2a/aim-sdk/arp';
 import { AILayerCapture, runAsArpOwnWork } from './ai-capture';
+import { guardL2Prompt } from './l2-prompt';
 import { LoopbackProxy } from './proxy';
 
 /** AI-layer protection (prompt, MCP, A2A scanning), with capture settings. */
@@ -58,6 +59,9 @@ export class AgentRuntimeProtection extends EngineAgentRuntimeProtection {
     // Resolved here as the engine resolves it, so capture reads the same config.
     const config: ARPConfig = typeof configOrPath === 'string' ? loadConfig(configOrPath) : configOrPath ?? loadConfig();
     super(config);
+    // An L2 prompt carries the first 100 characters of a command line, with
+    // credential arguments masked, not the whole command line.
+    guardL2Prompt(this.getIntelligence());
     this.aiCapture = new AILayerCapture(this.getEngine(), config);
     // The requests L2 makes, in `analyze` and in the batch flush, are ARP's own.
     if (this.aiCapture.isConfigured()) runAsArpOwnWork(this.getIntelligence(), ['analyze', 'flushBatch']);

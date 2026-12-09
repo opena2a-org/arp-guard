@@ -43,7 +43,7 @@ This README describes `main`, which is not yet published, and `npm install arp-g
 
 In that release and on `main`, L2 is on by default and its default adapter picks a destination from the environment: `ANTHROPIC_API_KEY` if set, otherwise `OPENAI_API_KEY`, otherwise a local Ollama at `localhost:11434`.
 
-On a machine that exports one of those keys, qualifying events, including the first 100 characters of a child process command line, are sent to that vendor, authenticated with your own key and billed to your own account.
+On a machine that exports one of those keys, qualifying events, including the first 100 characters of a child process command line, with credential-shaped arguments such as `--token=`, `--password` and `Authorization:` masked, are sent to that vendor, authenticated with your own key and billed to your own account.
 
 To stop it, pass `intelligence: { enabled: false }` in the constructor config:
 
