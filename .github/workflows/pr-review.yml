@@ -221,6 +221,8 @@ jobs:
           anthropic-api-key: ${{ secrets.ANTHROPIC_API_KEY }}
           system-prompt-file: /tmp/system_prompt.txt
           user-message-file: /tmp/user_msg.txt
+          # The action's default model was retired on 30 November 2026; this names a served one.
+          model: "claude-sonnet-4-6"
           # All three are ARP's existing inline settings, passed explicitly rather
           # than left to defaults. The action defaults to thinking OFF at 4096
           # output tokens, so omitting these would quietly downgrade this review
