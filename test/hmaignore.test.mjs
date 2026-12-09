@@ -666,8 +666,8 @@ test('the comment says a path rule leaves the file read and takes its findings o
 })
 
 // hackmyagent (0.33.x) counts a `path:CHECK-ID` rule's excluded findings on the
-// same Scope line as a path rule's: with this file's one rule,
-// `package.json:AIM-001`, `secure --ci` prints "Scope 1 finding excluded by
+// same Scope line as a path rule's: with `package.json:AIM-001` as the file's
+// only rule, `secure --ci` prints "Scope 1 finding excluded by
 // .hmaignore path rules (1 medium)".
 test('the comment says a path:CHECK-ID rule counts its findings on the Scope line', () => {
   const said = describedAs('path:CHECK-ID')
@@ -684,6 +684,24 @@ test('AIM-001 is left out on package.json only, with a reason and an expiry', ()
     '.hmaignore should carry exactly one AIM-001 rule, `package.json:AIM-001 expires:<date> # <reason>`',
   )
   assert.notEqual(aim[0].parsed.expires, null, 'the AIM-001 rule carries no `expires:` date')
+})
+
+// hackmyagent 0.30.0 reports AST-CRED-003, high, on line 1 of .gitleaks.toml,
+// `title = "ARP Secret Detection Rules"`, which names the rule set and holds no
+// secret. The rule leaves out that one check on that one file, for a time.
+test('AST-CRED-003 is left out on .gitleaks.toml only, with a reason and an expiry', () => {
+  const cred = rules.filter(({ parsed }) => parsed.checkId === 'AST-CRED-003')
+  assert.deepEqual(
+    cred.map(({ parsed }) => `${parsed.kind} ${parsed.path}`),
+    ['path-check .gitleaks.toml'],
+    '.hmaignore should carry exactly one AST-CRED-003 rule, `.gitleaks.toml:AST-CRED-003 expires:<date> # <reason>`',
+  )
+  assert.notEqual(cred[0].parsed.expires, null, 'the AST-CRED-003 rule carries no `expires:` date')
+  assert.deepEqual(
+    rulesCovering('.gitleaks.toml').map(({ text }) => text.trim()),
+    [cred[0].text.trim()],
+    'no rule other than `.gitleaks.toml:AST-CRED-003` should take findings in .gitleaks.toml out of the score',
+  )
 })
 
 // The rules that take findings in `file` out of the score and the exit code: a
