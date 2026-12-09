@@ -12,7 +12,9 @@
  * Two values are this package's own: `AgentRuntimeProtection` extends the
  * engine's class with AI-layer capture (./runtime), and
  * `DEFAULT_MODEL_API_HOSTS` lists the model API hosts capture scans when the
- * config names none. The `ARPConfig` and `AILayerConfig` types carry the
+ * config names none. `IntelligenceCoordinator` extends the engine's class so
+ * that an L2 prompt carries the first 100 characters of a command line, with
+ * credential arguments masked (./l2-prompt). The `ARPConfig` and `AILayerConfig` types carry the
  * capture settings.
  *
  * @example
@@ -25,3 +27,4 @@ export * from '@opena2a/aim-sdk/arp';
 export { AgentRuntimeProtection } from './runtime';
 export type { AILayerConfig, ARPConfig } from './runtime';
 export { DEFAULT_MODEL_API_HOSTS } from './ai-capture';
+export { IntelligenceCoordinator, L2_COMMAND_LIMIT, L2_MASK, commandForL2, maskCredentials } from './l2-prompt';

@@ -5,7 +5,9 @@
  * feed the traffic the agent sends, and the model replies it reads, to the
  * prompt, MCP and A2A interceptors, and `stop()` removes them. When the config
  * sets `proxy`, `start()` also starts the engine's ARPProxy on 127.0.0.1
- * (./proxy), and `stop()` stops it.
+ * (./proxy), and `stop()` stops it. The L2 prompts its intelligence
+ * coordinator builds carry the first 100 characters of a process event's
+ * command, with credential arguments masked (./l2-prompt).
  */
 import {
   AgentRuntimeProtection as EngineAgentRuntimeProtection,
@@ -16,6 +18,7 @@ import {
   type ProxyConfig,
 } from '@opena2a/aim-sdk/arp';
 import { AILayerCapture, runAsArpOwnWork } from './ai-capture';
+import { guardL2Prompts } from './l2-prompt';
 import { LoopbackProxy } from './proxy';
 
 /** AI-layer protection (prompt, MCP, A2A scanning), with capture settings. */
@@ -59,6 +62,9 @@ export class AgentRuntimeProtection extends EngineAgentRuntimeProtection {
     const config: ARPConfig = typeof configOrPath === 'string' ? loadConfig(configOrPath) : configOrPath ?? loadConfig();
     super(config);
     this.aiCapture = new AILayerCapture(this.getEngine(), config);
+    // An L2 prompt carries the first 100 characters of a command line, with
+    // credential arguments masked (./l2-prompt).
+    guardL2Prompts(this.getIntelligence());
     // The requests L2 makes, in `analyze` and in the batch flush, are ARP's own.
     if (this.aiCapture.isConfigured()) runAsArpOwnWork(this.getIntelligence(), ['analyze', 'flushBatch']);
     this.loopbackProxy = config.proxy ? new LoopbackProxy(this.getEngine(), config.proxy, config.aiLayer) : null;

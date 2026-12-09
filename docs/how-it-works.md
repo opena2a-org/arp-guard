@@ -22,7 +22,8 @@ L2 is on by default, and the default adapter picks its destination from the envi
 `ANTHROPIC_API_KEY` if set, otherwise `OPENAI_API_KEY`, otherwise a local Ollama at
 `localhost:11434`. On a machine that already exports a model key, qualifying events are
 sent to that vendor with the agent context and the event, which for a process event
-includes the command line. Set `intelligence.enabled: false` to run on L0 and L1 alone
+includes the first 100 characters of the command line, with credential arguments such as
+`--token=`, `--password` and an `Authorization:` header masked. Set `intelligence.enabled: false` to run on L0 and L1 alone
 with no outbound calls, or `intelligence.adapter: ollama` to keep inference local.
 
 ## Architecture
