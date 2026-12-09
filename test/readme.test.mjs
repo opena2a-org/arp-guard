@@ -1042,10 +1042,11 @@ test('the Quick Start output ends with a Next line that links a section of the R
 // README names what each one scans.
 const AI_LAYER = { prompt: /\bprompts?\b/i, 'mcp-protocol': /\bMCP\b/, 'a2a-protocol': /\bA2A\b/ }
 
-// `start()` does not feed the AI-layer interceptors any traffic: they scan only
-// what the agent passes to them. So the monitors the README says run in the
-// background are measured, with the config its example passes, against the
-// ones the built package reports as running.
+// With the config the README's example passes, which has no `aiLayer`,
+// `start()` feeds the AI-layer interceptors no traffic: they scan only what
+// the agent passes to them. So the monitors the README says run in the
+// background are measured, with that config, against the ones the built
+// package reports as running.
 test('the Runtime monitoring section names as running in the background only the monitors start() runs', async () => {
   const { blocks, prose } = section(readme, 'Runtime monitoring')
   const example = blocks.find((block) => block.lang === 'typescript')

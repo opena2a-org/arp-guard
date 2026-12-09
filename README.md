@@ -93,9 +93,15 @@ The process monitor reads the process table with `ps` every `monitors.process.in
 
 A child that starts and exits between two polls is not reported.
 
+With the config above, which has no `aiLayer`, `start()` scans no prompt, MCP tool call or A2A message.
+
+Nor does it with `aiLayer.prompt`, `aiLayer.mcp` or `aiLayer.a2a` set to `{ enabled: true }` alone, and no `proxy`: `start()` then hooks nothing, and a prompt the agent posts to a model API host gives no event.
+
 With `aiLayer.prompt`, `aiLayer.mcp` or `aiLayer.a2a` set to `{ enabled: true, capture: true }`, `start()` also hooks `fetch`, `request` and `get` of `http` and `https`, and, with `aiLayer.mcp`, `child_process.spawn`, to pass the prompts, MCP tool calls and A2A messages the agent sends, and the model replies it reads, to the AI-layer interceptors.
 
-[AI-layer capture](docs/runtime-monitoring.md#ai-layer-capture) says which requests, and which model API hosts, it scans, and why it is off unless `capture: true` is set.
+A prompt the agent then posts to a model API host is scanned with no `scanInput` call in the agent, and each match is an event.
+
+[AI-layer capture](docs/runtime-monitoring.md#ai-layer-capture) runs that as an example with its output, and says which requests, and which model API hosts, capture scans, and why it is off unless `capture: true` is set.
 
 With `proxy` in the config, `start()` also starts the engine's HTTP reverse proxy on the loopback address, which scans the requests the agent sends through it, and their replies, with the interceptors `aiLayer` enables; [Proxy](docs/runtime-monitoring.md#proxy) says how.
 

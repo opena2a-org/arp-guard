@@ -1716,3 +1716,38 @@ test('the capture example on the runtime monitoring page prints what the page sh
   const { commands, shown } = captureExample()
   assert.deepEqual(await runAsDocumented(lastingPastFirstPolls(commands), { timeout: 60_000 }), shown)
 })
+
+// The README's Runtime monitoring section says what `start()` does with a
+// prompt the agent posts to a model API host: nothing with no `aiLayer` in the
+// config or with `enabled: true` alone, and a scan with no scan call in the
+// agent with `capture: true`. Each is measured with the page's capture example,
+// which posts such a prompt: as written, with its `capture: true` taken out,
+// and with its `aiLayer` line taken out.
+test('the README says a prompt the agent posts to a model API host gives no event with no aiLayer or with enabled: true alone, and is scanned with capture: true, as the capture example prints each way', async () => {
+  const { commands, shown } = captureExample()
+  const lines = commands.split('\n')
+  const aiLayer = lines.findIndex((line) => line.trim() === 'aiLayer: { prompt: { enabled: true, capture: true, hosts: [host] } },')
+  assert.notEqual(aiLayer, -1, 'the capture example does not set aiLayer.prompt to enabled, with capture, on one line')
+  assert.match(commands, /await fetch\(.*\{\n\s*method: 'POST',/, 'the capture example posts nothing')
+  assert.doesNotMatch(commands, /\bscan(Input|Output|ToolCall|Message)\b/, 'the capture example calls a scan itself')
+  const enabledAlone = lines.map((line, i) => (i === aiLayer ? line.replace('capture: true, ', '') : line))
+  const noAiLayer = lines.filter((line, i) => i !== aiLayer)
+
+  assert.ok(shown.length > 0 && shown.every((line) => line.startsWith('prompt ')), 'the capture example shows no prompt event')
+  assert.deepEqual(await runAsDocumented(commands), shown)
+  assert.deepEqual(await runAsDocumented(enabledAlone.join('\n')), [''])
+  assert.deepEqual(await runAsDocumented(noAiLayer.join('\n')), [''])
+
+  const readme = readFileSync(join(root, 'README.md'), 'utf8')
+  const start = readme.indexOf('\n## Runtime monitoring\n')
+  assert.notEqual(start, -1, 'the README has no Runtime monitoring section')
+  const section = readme.slice(start, readme.indexOf('\n## ', start + 1)).replace(/\s+/g, ' ')
+  for (const claim of [
+    'With the config above, which has no `aiLayer`, `start()` scans no prompt, MCP tool call or A2A message.',
+    'Nor does it with `aiLayer.prompt`, `aiLayer.mcp` or `aiLayer.a2a` set to `{ enabled: true }` alone, and no `proxy`: `start()` then hooks nothing, and a prompt the agent posts to a model API host gives no event.',
+    'A prompt the agent then posts to a model API host is scanned with no `scanInput` call in the agent, and each match is an event.',
+    '[AI-layer capture](docs/runtime-monitoring.md#ai-layer-capture) runs that as an example with its output,',
+  ]) {
+    assert.ok(section.includes(claim), `the README Runtime monitoring section does not say: ${claim}`)
+  }
+})
