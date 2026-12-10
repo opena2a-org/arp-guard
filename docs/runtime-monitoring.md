@@ -153,6 +153,8 @@ The interceptor reports writes as well. A call to `writeFile`, `writeFileSync`, 
 
 The process monitor reads the process table with `ps` every `monitors.process.intervalMs` milliseconds, 5000 by default, and reports a child process it finds on one poll and not on the one before. A child that starts and exits between two polls is on neither, so it is not reported. Nor is the `ps` the monitor runs: the monitor starts `ps` with no shell and leaves that `ps` out of what it lists.
 
+On each poll the monitor also reads the command of every process under the agent, and reports one whose binary is on the engine's list of suspicious binaries, such as `curl`, `wget`, `nc` or `ssh`, as a `violation` at `high`: `Suspicious binary executed: nc (PID 4242)`. It reports a binary once per pid, on the first poll that finds it, and not on the polls after it while that pid is listed with that binary, so a process that lasts is one event, and one `alert` of the default `high-violation` rule. A pid is reported again when it runs another binary on the list, as a process that replaces itself does, when it was off a poll and is back, which is another process, and after the next `start()`.
+
 With `interceptors: { process: { enabled: true } }` in the config, ARP also reports each call to `spawn`, `spawnSync`, `exec`, `execSync`, `execFile`, `execFileSync` or `fork` made on the CommonJS `child_process` module object between `start()` and `stop()`, when the call is made. `require('child_process')` returns that object. This example turns the process monitor off, so what it prints comes from the interceptor alone:
 
 ```bash

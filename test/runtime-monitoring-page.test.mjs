@@ -855,6 +855,7 @@ test('the AI-layer capture section says what a poll of the process monitor print
   ])
   assertSays(sectionText(page, 'Process spawns'), 'the Process spawns section', [
     'Nor is the `ps` the monitor runs: the monitor starts `ps` with no shell and leaves that `ps` out of what it lists.',
+    'It reports a binary once per pid, on the first poll that finds it, and not on the polls after it while that pid is listed with that binary',
     'the `ps` the process monitor runs, and the `lsof`, `ss` or `netstat` the network monitor runs, are not reported.',
   ])
 })
