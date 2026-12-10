@@ -11,19 +11,30 @@
  * has settled, so the event and enforcement lines those calls write are in the
  * data directory by then. From then until the next `start()`, the runtime
  * writes nothing there.
+ *
+ * The commands the monitors run are ARP's own (./own-commands): the process
+ * monitor does not report the `ps` it runs, the process interceptor does not
+ * report the commands the process and network monitors run, and an `info`
+ * event from the `process` source is not a source for cross-monitor
+ * correlation.
  */
 import { AsyncLocalStorage } from 'async_hooks';
 import { randomUUID } from 'crypto';
 import {
   AgentRuntimeProtection as EngineAgentRuntimeProtection,
+  NetworkMonitor,
+  ProcessInterceptor,
+  ProcessMonitor,
   loadConfig,
   type AILayerConfig as EngineAILayerConfig,
   type ARPConfig as EngineARPConfig,
   type ARPProxy,
   type EventEngine,
+  type Monitor,
   type ProxyConfig,
 } from '@opena2a/aim-sdk/arp';
 import { AILayerCapture, runAsArpOwnWork } from './ai-capture';
+import { ignoreOwnCalls, ignoreOwnPs, keepInfoProcessEventsOutOfCorrelation, listConnectionsAsOwnCommand } from './own-commands';
 import { LoopbackProxy } from './proxy';
 
 /** AI-layer protection (prompt, MCP, A2A scanning), with capture settings. */
@@ -103,6 +114,13 @@ export class AgentRuntimeProtection extends EngineAgentRuntimeProtection {
     this.aiCapture = new AILayerCapture(this.getEngine(), config);
     // The requests L2 makes, in `analyze` and in the batch flush, are ARP's own.
     if (this.aiCapture.isConfigured()) runAsArpOwnWork(this.getIntelligence(), ['analyze', 'flushBatch']);
+    // The commands the monitors run are ARP's own, not the agent's.
+    for (const monitor of (this as unknown as { monitors?: Monitor[] }).monitors ?? []) {
+      if (monitor instanceof ProcessMonitor) ignoreOwnPs(monitor);
+      else if (monitor instanceof NetworkMonitor) listConnectionsAsOwnCommand(monitor);
+      else if (monitor instanceof ProcessInterceptor) ignoreOwnCalls(monitor);
+    }
+    keepInfoProcessEventsOutOfCorrelation(this.getEngine());
     this.loopbackProxy = config.proxy ? new LoopbackProxy(this.getEngine(), config.proxy, config.aiLayer) : null;
   }
 
