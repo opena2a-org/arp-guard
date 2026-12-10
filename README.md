@@ -39,7 +39,7 @@ Before you start the runtime monitor in [Runtime monitoring](#runtime-monitoring
 
 This README describes `main`, which is not yet published, and `npm install arp-guard` installs the release on npm ([Renamed from arp-guard](#renamed-from-arp-guard)).
 
-[docs/install.md](docs/install.md#what-npm-install-delivers-today) says how that release differs from `main` and what the Quick Start block prints on it.
+[docs/install.md](https://github.com/opena2a-org/arp-guard/blob/main/docs/install.md#what-npm-install-delivers-today) says how that release differs from `main` and what the Quick Start block prints on it.
 
 In that release and on `main`, L2 is on by default and its default adapter picks a destination from the environment: `ANTHROPIC_API_KEY` if set, otherwise `OPENAI_API_KEY`, otherwise a local Ollama at `localhost:11434`.
 
@@ -70,7 +70,7 @@ On `main`, `package.json` names this package `agent-runtime-protection`, and `ar
 
 `agent-runtime-protection` has no release on npm, so this README installs and imports `arp-guard`, the name the release on npm is published under.
 
-[docs/install.md](docs/install.md#renamed-from-arp-guard) gives the release numbers.
+[docs/install.md](https://github.com/opena2a-org/arp-guard/blob/main/docs/install.md#renamed-from-arp-guard) gives the release numbers.
 
 ## Runtime monitoring
 
@@ -95,9 +95,9 @@ A child that starts and exits between two polls is not reported.
 
 With `aiLayer.prompt`, `aiLayer.mcp` or `aiLayer.a2a` set to `{ enabled: true, capture: true }`, `start()` also hooks `fetch`, `request` and `get` of `http` and `https`, and, with `aiLayer.mcp`, `child_process.spawn`, to pass the prompts, MCP tool calls and A2A messages the agent sends, and the model replies it reads, to the AI-layer interceptors.
 
-[AI-layer capture](docs/runtime-monitoring.md#ai-layer-capture) says which requests, and which model API hosts, it scans, and why it is off unless `capture: true` is set.
+[AI-layer capture](https://github.com/opena2a-org/arp-guard/blob/main/docs/runtime-monitoring.md#ai-layer-capture) says which requests, and which model API hosts, it scans, and why it is off unless `capture: true` is set.
 
-With `proxy` in the config, `start()` also starts the engine's HTTP reverse proxy on the loopback address, which scans the requests the agent sends through it, and their replies, with the interceptors `aiLayer` enables; [Proxy](docs/runtime-monitoring.md#proxy) says how.
+With `proxy` in the config, `start()` also starts the engine's HTTP reverse proxy on the loopback address, which scans the requests the agent sends through it, and their replies, with the interceptors `aiLayer` enables; [Proxy](https://github.com/opena2a-org/arp-guard/blob/main/docs/runtime-monitoring.md#proxy) says how.
 
 The interceptors are also scanners the agent can call itself, for traffic capture does not see.
 
@@ -131,7 +131,7 @@ An interceptor scans nothing until its own `start()`.
 
 On the published engine, a call made before it returns `{ detected: false, matches: [] }`, which reads as a clean result, and emits no event; `isRunning()` returns `false` until then.
 
-`intelligence: { enabled: false }` keeps the example from sending events off the machine, as [Intelligence Stack](docs/how-it-works.md#intelligence-stack) describes.
+`intelligence: { enabled: false }` keeps the example from sending events off the machine, as [Intelligence Stack](https://github.com/opena2a-org/arp-guard/blob/main/docs/how-it-works.md#intelligence-stack) describes.
 
 Each match is then checked against the default rules: PI-001, at `critical`, gets an `alert` and a `kill`, which finds no process to stop for a prompt and is logged as failed, and DE-001, at `high`, an `alert`.
 
@@ -149,19 +149,19 @@ With the default rules, the action an event gets depends on its severity:
 
 An event from the prompt, MCP or A2A interceptor carries no process id, so the `kill` it gets at `critical` stops nothing and is logged as failed.
 
-[Default rules](docs/runtime-monitoring.md#default-rules) gives the action each rule takes, by severity, and the two rules that act at any severity.
+[Default rules](https://github.com/opena2a-org/arp-guard/blob/main/docs/runtime-monitoring.md#default-rules) gives the action each rule takes, by severity, and the two rules that act at any severity.
 
-The MCP and A2A interceptors are in [docs/runtime-monitoring.md](docs/runtime-monitoring.md#ai-layer-interceptors).
+The MCP and A2A interceptors are in [docs/runtime-monitoring.md](https://github.com/opena2a-org/arp-guard/blob/main/docs/runtime-monitoring.md#ai-layer-interceptors).
 
 File reads are not monitored by default.
 
 The filesystem monitor watches the working directory with `fs.watch`, which sees files change but never sees one read.
 
-Which reads the opt-in filesystem interceptor reports, and which changes `fs.watch` can miss, is in [docs/runtime-monitoring.md](docs/runtime-monitoring.md#file-operations).
+Which reads the opt-in filesystem interceptor reports, and which changes `fs.watch` can miss, is in [docs/runtime-monitoring.md](https://github.com/opena2a-org/arp-guard/blob/main/docs/runtime-monitoring.md#file-operations).
 
 Process spawns are reported when they are made only with `interceptors: { process: { enabled: true } }`, which hooks `child_process` between `start()` and `stop()`.
 
-Which calls that interceptor reports, with an example and its output, is in [docs/runtime-monitoring.md](docs/runtime-monitoring.md#process-spawns).
+Which calls that interceptor reports, with an example and its output, is in [docs/runtime-monitoring.md](https://github.com/opena2a-org/arp-guard/blob/main/docs/runtime-monitoring.md#process-spawns).
 
 ARP keeps its event and enforcement logs in `.opena2a/arp` under the working directory by default, and the constructor creates that directory.
 
@@ -173,7 +173,7 @@ A line of that log is a JSON object with the fields `agentId`, `sessionId`, `seq
 
 To turn that log off, set `intelligence: { runtimeTwin: { enabled: false } }`, which keeps L2 on, or `intelligence: { enabled: false }`, which turns L2 off as well.
 
-Each file ARP writes, and what each field of a line holds, is in [docs/runtime-monitoring.md](docs/runtime-monitoring.md#files-arp-writes).
+Each file ARP writes, and what each field of a line holds, is in [docs/runtime-monitoring.md](https://github.com/opena2a-org/arp-guard/blob/main/docs/runtime-monitoring.md#files-arp-writes).
 
 ## AI-Layer Scanning
 
@@ -192,7 +192,7 @@ The other sets in `PATTERN_SETS` are `mcpPatterns` for MCP tool-call arguments, 
 
 The AI-layer scanner matches text against 20 regular expressions in 7 categories: prompt injection, jailbreak, data exfiltration, output leak, context manipulation, MCP exploitation and A2A attack.
 
-How many entries of an attack corpus the input set and the two interceptors detect, and the command that measures it, is in [docs/how-it-works.md](docs/how-it-works.md#ai-layer-patterns).
+How many entries of an attack corpus the input set and the two interceptors detect, and the command that measures it, is in [docs/how-it-works.md](https://github.com/opena2a-org/arp-guard/blob/main/docs/how-it-works.md#ai-layer-patterns).
 
 ## Engine version
 
@@ -202,10 +202,10 @@ This package's own version is in its `package.json`, which `require('arp-guard/p
 
 ## Documentation
 
-- [Install](docs/install.md): what the release on npm delivers, how it differs from `main`, and the rename from `arp-guard`
-- [Runtime monitoring](docs/runtime-monitoring.md): AI-layer capture, the MCP and A2A interceptors, file operations, process spawns, the default rules, and the files ARP writes
-- [How it works](docs/how-it-works.md): when the intelligence stack sends an event to L2, its defaults, and where the engine lives
-- [Benchmark](docs/benchmark.md): OASB, and how to read its results as coverage of this package
+- [Install](https://github.com/opena2a-org/arp-guard/blob/main/docs/install.md): what the release on npm delivers, how it differs from `main`, and the rename from `arp-guard`
+- [Runtime monitoring](https://github.com/opena2a-org/arp-guard/blob/main/docs/runtime-monitoring.md): AI-layer capture, the MCP and A2A interceptors, file operations, process spawns, the default rules, and the files ARP writes
+- [How it works](https://github.com/opena2a-org/arp-guard/blob/main/docs/how-it-works.md): when the intelligence stack sends an event to L2, its defaults, and where the engine lives
+- [Benchmark](https://github.com/opena2a-org/arp-guard/blob/main/docs/benchmark.md): OASB, and how to read its results as coverage of this package
 - [Status](STATUS.md) and [Changelog](CHANGELOG.md)
 
 ## License

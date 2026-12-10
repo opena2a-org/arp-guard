@@ -341,7 +341,7 @@ test('the Default rules section says what the actions do, and when the default r
   ])
   assertSays(sectionText(readme, 'Runtime monitoring'), 'the README Runtime monitoring section', [
     'Each match is then checked against the default rules: PI-001, at `critical`, gets an `alert` and a `kill`, which finds no process to stop for a prompt and is logged as failed, and DE-001, at `high`, an `alert`.',
-    '[Default rules](docs/runtime-monitoring.md#default-rules) gives the action each rule takes, by severity, and the two rules that act at any severity.',
+    '[Default rules](https://github.com/opena2a-org/arp-guard/blob/main/docs/runtime-monitoring.md#default-rules) gives the action each rule takes, by severity, and the two rules that act at any severity.',
   ])
 })
 
@@ -544,7 +544,7 @@ test('the Files ARP writes section names the data directory and the twin log und
     'ARP keeps its event and enforcement logs in `.opena2a/arp` under the working directory by default, and the constructor creates that directory.',
     'While the behavioral twin is on, as it is in the first example, it also logs each event after `start()` to `.opena2a/arp/events.jsonl` under your home directory.',
     'To turn that log off, set `intelligence: { runtimeTwin: { enabled: false } }`, which keeps L2 on, or `intelligence: { enabled: false }`, which turns L2 off as well.',
-    'Each file ARP writes, and what each field of a line holds, is in [docs/runtime-monitoring.md](docs/runtime-monitoring.md#files-arp-writes).',
+    'Each file ARP writes, and what each field of a line holds, is in [docs/runtime-monitoring.md](https://github.com/opena2a-org/arp-guard/blob/main/docs/runtime-monitoring.md#files-arp-writes).',
   ])
 })
 
