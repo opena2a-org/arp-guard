@@ -159,7 +159,11 @@ test('the Default rules section gives the rules a config with no rules gets, and
   // The table, one row for each rule, in the engine's order: the rule's name,
   // what it matches, and its action. Each part of the rule's condition is named
   // in what the row says it matches.
-  const rows = [...section.matchAll(/\| `([\w-]+)` \| ([^|]+?) \| `(\w+)` \|/g)].map(([, name, matches, action]) => ({ name, matches, action }))
+  // The table by severity, which follows it, is left out: its rows have the
+  // same shape.
+  const bySeverity = section.indexOf('By severity, that comes to this')
+  assert.ok(bySeverity >= 0, 'the Default rules section has no account by severity')
+  const rows = [...section.slice(0, bySeverity).matchAll(/\| `([\w-]+)` \| ([^|]+?) \| `(\w+)` \|/g)].map(([, name, matches, action]) => ({ name, matches, action }))
   assert.deepEqual(
     rows.map(({ name, action }) => [name, action]),
     rules.map(({ name, action }) => [name, action]),
@@ -192,9 +196,15 @@ test('the Default rules section gives the rules a config with no rules gets, and
   assertSays(section, 'the Default rules section', [
     "When an event matches a rule, ARP takes the rule's action.",
     "A config with no `rules`, such as the ones the README's examples pass, gets these seven:",
-    'At `critical`, a `threat` gets `kill`. One from the prompt, MCP or A2A interceptor matches a second rule and gets `alert` as well. A `violation` gets `alert`.',
-    'At `high`, a `threat` from the prompt, MCP or A2A interceptor gets `alert`, and so does a `violation`. A `threat` from the process, network or filesystem monitor gets no action.',
-    'At `medium`, `low` and `info`, only `anomaly-burst` and `credential-leak-detected` act.',
+    'By severity, that comes to this, for the five rules that read the severity:',
+    '| `critical` | a `threat` from the prompt, MCP or A2A interceptor | `kill`, which has no process to stop, and `alert` |',
+    '| `critical` | a `threat` from the process, network or filesystem monitor | `kill` |',
+    '| `critical` | a `violation` | `alert` |',
+    '| `high` | a `threat` from the prompt, MCP or A2A interceptor | `alert` |',
+    '| `high` | a `threat` from the process, network or filesystem monitor | none |',
+    '| `high` | a `violation` | `alert` |',
+    '| `medium`, `low` or `info` | a `threat` or a `violation` | none |',
+    'The other two rules do not read the severity, so each adds its `alert` at any severity: `credential-leak-detected`, for a `threat` from `prompt` whose `data.patternId` is `OL-001`, and `anomaly-burst`, for an `anomaly` that is at least the 10th event in the last 60 seconds.',
   ])
 })
 
@@ -331,7 +341,7 @@ test('the Default rules section says what the actions do, and when the default r
   ])
   assertSays(sectionText(readme, 'Runtime monitoring'), 'the README Runtime monitoring section', [
     'Each match is then checked against the default rules: PI-001, at `critical`, gets an `alert` and a `kill`, which finds no process to stop for a prompt and is logged as failed, and DE-001, at `high`, an `alert`.',
-    '[Default rules](docs/runtime-monitoring.md#default-rules) gives the action each rule takes, by severity.',
+    '[Default rules](docs/runtime-monitoring.md#default-rules) gives the action each rule takes, by severity, and the two rules that act at any severity.',
   ])
 })
 
@@ -523,16 +533,18 @@ test('the Files ARP writes section names the data directory and the twin log und
     "The behavioral twin is on unless the config turns it off, so it is on for the README's first [Runtime monitoring](../README.md#runtime-monitoring) example.",
     'From `start()` on, it appends a line for each event to `.opena2a/arp/events.jsonl` under the home directory, wherever `dataDir` points.',
     'This is the line for a PI-001 match that is the first event after `start()`, with `...` for the values that change from run to run:',
-    "`agentId` is the config's `agentName`, and `sessionId` is one id for each `AgentRuntimeProtection` instance.",
-    "`argHash` is the first 16 hex characters of the SHA-256 hash of the event's `data` as JSON.",
-    '`l0Decision` reads `alert` for a `threat` or a `violation` and for an event at `high` or `critical`, and `allow` for the others.',
+    "| `agentId` | the config's `agentName` |",
+    '| `sessionId` | one id for each `AgentRuntimeProtection` instance |',
+    "| `argHash` | the first 16 hex characters of the SHA-256 hash of the event's `data` as JSON |",
+    '| `l0Decision` | `alert` for a `threat` or a `violation` and for an event at `high` or `critical`, and `allow` for the others |',
     'After its first 100 events, the twin also appends the events it scores as anomalous, with their score, to `l1-escalations.jsonl` in the same directory.',
     'To turn the twin off, and with it both files under the home directory, set `intelligence: { runtimeTwin: { enabled: false } }`, which keeps L2 on, or `intelligence: { enabled: false }`, which turns L2 off as well.',
   ])
   assertSays(sectionText(readme, 'Runtime monitoring'), 'the README Runtime monitoring section', [
     'ARP keeps its event and enforcement logs in `.opena2a/arp` under the working directory by default, and the constructor creates that directory.',
     'While the behavioral twin is on, as it is in the first example, it also logs each event after `start()` to `.opena2a/arp/events.jsonl` under your home directory.',
-    'Each file ARP writes, and how to turn the twin off, is in [docs/runtime-monitoring.md](docs/runtime-monitoring.md#files-arp-writes).',
+    'To turn that log off, set `intelligence: { runtimeTwin: { enabled: false } }`, which keeps L2 on, or `intelligence: { enabled: false }`, which turns L2 off as well.',
+    'Each file ARP writes, and what each field of a line holds, is in [docs/runtime-monitoring.md](docs/runtime-monitoring.md#files-arp-writes).',
   ])
 })
 
