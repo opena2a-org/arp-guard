@@ -4,6 +4,10 @@
 // README's links to docs/, STATUS.md and CHANGELOG.md named files the package
 // did not ship.
 //
+// It also guards how the README links the pages under docs/: by their address
+// in the repository, so that the links hold where the README is shown without
+// the package's files beside it, and each to a page and a heading that exist.
+//
 // What ships is read from `npm pack --dry-run`, which lists the files the
 // package would publish and writes no tarball. npm gets PATH from the runner's
 // environment and a scratch HOME, so it reads no configuration from the user's
@@ -84,4 +88,104 @@ test('each link from a page the package ships to a path names a file the package
     }
   }
   assert.deepEqual(missing, [])
+})
+
+// The README is also shown where no docs/ directory lies beside it: the
+// package's page on npm, and any copy of the file read on its own. A link by a
+// relative path, `docs/install.md`, leads nowhere there, so the README links
+// each page under docs/ by its address in the repository, which package.json
+// names. The pages still ship, for the links between them and back to the
+// README.
+
+const { repository } = JSON.parse(readFileSync(path.join(root, 'package.json'), 'utf8'))
+const repositoryPage = repository.url.replace(/\.git$/, '')
+const docsOnMain = `${repositoryPage}/blob/main/docs/`
+
+// The targets of the inline links and reference definitions in `text`, outside
+// fenced code blocks, each whole, with its `#fragment`.
+function linkTargets(text) {
+  let fenced = false
+  const prose = text
+    .split('\n')
+    .filter((line) => {
+      if (/^ {0,3}(`{3,}|~{3,})/.test(line)) {
+        fenced = !fenced
+        return false
+      }
+      return !fenced
+    })
+    .join('\n')
+  return [...prose.matchAll(/\]\(([^)\s]+)\)|^ {0,3}\[[^\]]+\]:\s*(\S+)/gm)].map((match) => match[1] ?? match[2])
+}
+
+// The anchors GitHub gives the headings of `text`, outside fenced code blocks:
+// the heading in lower case, without its punctuation other than `-` and `_`,
+// with each space as a `-`, and with `-1`, `-2` after a repeat.
+function headingAnchors(text) {
+  const anchors = new Set()
+  const seen = new Map()
+  let fenced = false
+  for (const line of text.split('\n')) {
+    if (/^ {0,3}(`{3,}|~{3,})/.test(line)) {
+      fenced = !fenced
+      continue
+    }
+    const heading = fenced ? null : /^ {0,3}#{1,6}[ \t]+(.*?)(?:[ \t]+#+)?[ \t]*$/.exec(line)
+    if (!heading) continue
+    const anchor = heading[1]
+      .toLowerCase()
+      .replace(/[^\p{L}\p{N}\p{M}_ -]/gu, '')
+      .replace(/ /g, '-')
+    const count = seen.get(anchor) ?? 0
+    seen.set(anchor, count + 1)
+    anchors.add(count === 0 ? anchor : `${anchor}-${count}`)
+  }
+  return anchors
+}
+
+test('the anchor read from a heading is the one GitHub gives it', () => {
+  const text = [
+    '# Install',
+    '## What `npm install` delivers today',
+    '## Renamed from arp-guard',
+    '### AI-layer capture ###',
+    '## Notes',
+    '```md',
+    '## In a code block',
+    '```',
+    '## Notes',
+  ].join('\n')
+  assert.deepEqual(
+    [...headingAnchors(text)],
+    ['install', 'what-npm-install-delivers-today', 'renamed-from-arp-guard', 'ai-layer-capture', 'notes', 'notes-1'],
+  )
+})
+
+test('the README links no page under docs/ by a relative path', () => {
+  const readme = readFileSync(path.join(root, 'README.md'), 'utf8')
+  const relative = linkTargets(readme).filter((target) => /^(\.\/)*docs(\/|#|$)/.test(target))
+  assert.deepEqual(relative, [])
+})
+
+test('each README link to a page under docs/ in the repository names a page the package ships, and a heading on it', () => {
+  const packed = packedFiles()
+  const readme = readFileSync(path.join(root, 'README.md'), 'utf8')
+  const links = linkTargets(readme).filter((target) => target.startsWith(`${repositoryPage}/`) && /\/docs\//.test(target))
+  assert.ok(links.length > 0, 'the README links no page under docs/')
+  const wrong = []
+  for (const link of links) {
+    if (!link.startsWith(docsOnMain)) {
+      wrong.push(`${link} is not under ${docsOnMain}`)
+      continue
+    }
+    const [page, fragment] = `docs/${link.slice(docsOnMain.length)}`.split('#')
+    if (!packed.has(page)) {
+      wrong.push(`${link} names ${page}, which the package does not ship`)
+      continue
+    }
+    if (fragment !== undefined && !headingAnchors(readFileSync(path.join(root, page), 'utf8')).has(fragment)) {
+      wrong.push(`${link} names no heading of ${page}`)
+    }
+  }
+  assert.deepEqual(wrong, [])
 })

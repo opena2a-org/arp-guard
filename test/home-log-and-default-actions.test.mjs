@@ -180,7 +180,7 @@ test('the Default rules section gives the action at each severity as a table, an
   assertSays(readmeSection, 'the README Runtime monitoring section', [
     'With the default rules, the action an event gets depends on its severity:',
     'An event from the prompt, MCP or A2A interceptor carries no process id, so the `kill` it gets at `critical` stops nothing and is logged as failed.',
-    '[Default rules](docs/runtime-monitoring.md#default-rules) gives the action each rule takes, by severity, and the two rules that act at any severity.',
+    '[Default rules](https://github.com/opena2a-org/arp-guard/blob/main/docs/runtime-monitoring.md#default-rules) gives the action each rule takes, by severity, and the two rules that act at any severity.',
   ])
 })
 
@@ -345,6 +345,6 @@ test('the README and the Files ARP writes section give the fields of a line of t
     `A line of that log is a JSON object with the fields ${fields.slice(0, -1).map((field) => `\`${field}\``).join(', ')} and \`${fields.at(-1)}\`.`,
     "`argHash` is a hash of the event's `data`: a line holds neither the data as a whole nor the event's description.",
     `To turn that log off, ${turnOff}`,
-    'Each file ARP writes, and what each field of a line holds, is in [docs/runtime-monitoring.md](docs/runtime-monitoring.md#files-arp-writes).',
+    'Each file ARP writes, and what each field of a line holds, is in [docs/runtime-monitoring.md](https://github.com/opena2a-org/arp-guard/blob/main/docs/runtime-monitoring.md#files-arp-writes).',
   ])
 })
