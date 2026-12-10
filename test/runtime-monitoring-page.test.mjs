@@ -18,8 +18,9 @@
 // scans nothing before start(), but not how to tell either from the outside.
 //
 // It also guards what the AI-layer capture section says a poll of the process
-// monitor prints. The section named the `ps` alone, while in the node:20
-// container image, where /bin/sh is dash, a poll also reports the shell.
+// monitor prints. With the engine's monitor as it is, each poll reported the
+// `ps` the monitor had run, and in the node:20 container image, where /bin/sh
+// is dash, the shell as well. The package's monitor leaves its own `ps` out.
 //
 // Each account is measured against the BUILT package by a probe that runs in
 // its own process, the way the README's commands run. A probe sets HOME to a
@@ -807,47 +808,53 @@ test('the README, docs/install.md and the Files ARP writes section say how to ch
   assertSays(sectionText(page, 'Files ARP writes'), 'the Files ARP writes section', [`To check that either took effect, ${check}`])
 })
 
-// What is under this process, by name, while execSync runs a `ps`, in the order
-// a walk down from this process finds it. Then what the first poll of the
-// process monitor prints, with the network and filesystem monitors off. A poll
-// emits its events together, and its first line stops the monitor, so a run that
-// stalls past a poll interval still prints the lines of one poll. The monitor's
-// timer does not keep a process alive, so `alive` does, until the monitor has
-// stopped.
+// What the process monitor prints over several polls, with the network and
+// filesystem monitors off, in an agent that starts a child process and ends it:
+// the child, when a poll finds it and when a poll finds it gone, and never the
+// `ps` a poll runs. The agent has no child process for the first polls, which
+// then print nothing. The child is not ended before it has been reported, nor
+// the monitor stopped before the child's end has, so the lines do not depend on
+// how long a poll takes. The monitor's timer does not keep a process alive, so
+// `alive` does, until the monitor has stopped.
 const POLL_PROBE = String.raw`
-const rows = require("child_process").execSync("ps -ax -o pid=,ppid=,comm=", { encoding: "utf8" }).trim().split("\n").map((line) => line.trim().split(/\s+/));
-const parents = [process.pid];
-const under = [];
-for (const parent of parents) {
-  for (const [pid, ppid, ...command] of rows) {
-    if (Number(ppid) !== parent) continue;
-    parents.push(Number(pid));
-    under.push(path.basename(command.join(" ")));
-  }
-}
-console.log(JSON.stringify(under));
 (async () => {
-  const arp = new AgentRuntimeProtection({ agentName: "poll-probe", intelligence: { enabled: false }, monitors: { network: { enabled: false }, filesystem: { enabled: false } } });
+  const arp = new AgentRuntimeProtection({ agentName: "poll-probe", intelligence: { enabled: false }, monitors: { process: { intervalMs: 500 }, network: { enabled: false }, filesystem: { enabled: false } } });
+  const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+  const seen = (word) => new Promise((resolve) => arp.onEvent((e) => { if (e.description.includes(word)) resolve(); }));
+  arp.onEvent((e) => console.log(e.source, e.severity.padEnd(8), e.description.replace(/PID \d+/, "PID <pid>")));
   const alive = setInterval(() => {}, 1000);
-  let stopping;
-  arp.onEvent((e) => {
-    console.log(e.source, e.severity.padEnd(8), e.description);
-    stopping ??= arp.stop().then(() => clearInterval(alive));
-  });
   await arp.start();
+  await wait(1800);
+  console.log("the agent starts a child process");
+  const started = seen("New child process");
+  const ended = seen("Child process terminated");
+  const child = require("child_process").spawn("sleep", ["60"], { stdio: "ignore" });
+  await started;
+  await wait(1300);
+  console.log("the agent ends the child process");
+  child.kill();
+  await ended;
+  await wait(1300);
+  await arp.stop();
+  clearInterval(alive);
 })();
 `
 
-test('the AI-layer capture section says what a poll of the process monitor prints, the `ps` and, where it stays while `ps` runs, the shell', async () => {
-  const [listed, ...printed] = await probe(POLL_PROBE, '', { timeout: 60_000 })
-  assert.ok(['["ps"]', '["sh","ps"]'].includes(listed), `the section gives no case for what is under the agent while \`ps\` runs: ${listed}`)
-  assert.equal(printed.length, JSON.parse(listed).length, `under the agent while \`ps\` ran: ${listed}; one poll printed:\n${printed.join('\n')}`)
-  for (const line of printed) assert.match(line, /^process info {5}Child process terminated: PID \d+$/)
+test('the AI-layer capture section says what a poll of the process monitor prints: a child process that started or ended, and not the `ps` it runs', async () => {
+  assert.deepEqual(await probe(POLL_PROBE, '', { timeout: 60_000 }), [
+    'the agent starts a child process',
+    'process info     New child process: PID <pid> — sleep 60',
+    'the agent ends the child process',
+    'process info     Child process terminated: PID <pid>',
+  ])
 
   assertSays(sectionText(page, 'AI-layer capture'), 'the AI-layer capture section', [
-    'each poll reports the `ps` it ran at `start()` or on the poll before as a `Child process terminated` line.',
-    'The monitor runs `ps` with `execSync`, which starts it through `/bin/sh`.',
-    'On Linux in the `node:20` container image, where `/bin/sh` is dash, the shell stays as the parent of `ps` while it runs, so each poll also reports that shell, as a second such line.',
-    'On macOS the shell replaces itself with `ps`, so each poll prints one line.',
+    'reports a child process that started or ended since the poll before, as a `New child process` or a `Child process terminated` line.',
+    'It does not report the `ps` it runs, so a poll of an agent with no child process prints nothing.',
+    'An `info` event from the `process` source, such as a `New child process` line, is not counted as one of them.',
+  ])
+  assertSays(sectionText(page, 'Process spawns'), 'the Process spawns section', [
+    'Nor is the `ps` the monitor runs: the monitor starts `ps` with no shell and leaves that `ps` out of what it lists.',
+    'the `ps` the process monitor runs, and the `lsof`, `ss` or `netstat` the network monitor runs, are not reported.',
   ])
 })
