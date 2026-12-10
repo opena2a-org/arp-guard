@@ -228,7 +228,9 @@ const ACTIONS_PROBE = String.raw`
 `
 
 // A critical match from each AI-layer interceptor: whether its event carries a
-// process id, and the `kill` lines each leaves in enforcement.jsonl. Each scan
+// process id, the actions a handler set with onEnforcement sees for it, and
+// the lines it leaves in enforcement.jsonl, which has none for a `kill` with no
+// process to signal (src/engine-fixes.ts). Each scan
 // runs on an instance of its own: matches from two sources, one after the
 // other, make the engine add a cross-monitor correlation event, which has a
 // `kill` of its own.
@@ -245,13 +247,15 @@ const scans = [
     const interceptor = new arpModule[name](arp.getEngine());
     const carried = [];
     arp.onEvent((seen) => carried.push("a " + seen.severity + " event from " + seen.source + (seen.data.pid === undefined ? " carries no data.pid" : " carries data.pid")));
+    const actions = [];
+    arp.onEnforcement((result) => actions.push(result.action));
     await arp.start();
     await interceptor.start();
     scan(interceptor);
     await tick();
     await arp.stop();
-    const kills = jsonLines(path.join(dataDir, "enforcement.jsonl")).filter((entry) => entry.action === "kill");
-    console.log(name + ": " + carried.join("; ") + "; " + kills.map((entry) => "kill success " + entry.success + ", " + entry.reason).join("; "));
+    const logged = jsonLines(path.join(dataDir, "enforcement.jsonl")).map((entry) => entry.action + (entry.success ? "" : ", success false, " + entry.reason));
+    console.log(name + ": " + carried.join("; ") + "; onEnforcement saw " + actions.join(" and ") + "; enforcement.jsonl has " + logged.join(" and "));
   }
 })();
 `
@@ -303,9 +307,9 @@ test('the Default rules section says what the actions do, and when the default r
     'kill ended the process in data.pid with SIGTERM',
   ])
   assert.deepEqual(await probe(NO_PID_PROBE), [
-    'PromptInterceptor: a critical event from prompt carries no data.pid; kill success false, No PID to kill',
-    'MCPProtocolInterceptor: a critical event from mcp-protocol carries no data.pid; kill success false, No PID to kill',
-    'A2AProtocolInterceptor: a critical event from a2a-protocol carries no data.pid; kill success false, No PID to kill',
+    'PromptInterceptor: a critical event from prompt carries no data.pid; onEnforcement saw kill and alert; enforcement.jsonl has alert',
+    'MCPProtocolInterceptor: a critical event from mcp-protocol carries no data.pid; onEnforcement saw kill and alert; enforcement.jsonl has alert',
+    'A2AProtocolInterceptor: a critical event from a2a-protocol carries no data.pid; onEnforcement saw kill and alert; enforcement.jsonl has alert',
   ])
 
   const { blocks } = readmeRuntimeMonitoring()
@@ -317,7 +321,6 @@ test('the Default rules section says what the actions do, and when the default r
   assert.deepEqual(printed.slice(shown.length), [
     'alert for DE-001: success true',
     'alert for PI-001: success true',
-    'kill for PI-001: success false, No PID to kill',
   ])
 
   assert.deepEqual(await probe(CONFIG_RULES_PROBE), [
@@ -334,13 +337,14 @@ test('the Default rules section says what the actions do, and when the default r
   assertSays(sectionText(page, 'Default rules'), 'the Default rules section', [
     '`alert` calls the callback set with `arp.setAlertCallback()`.',
     '`kill` sends `SIGTERM` to the process whose id the event carries in `data.pid`.',
-    'An event from the prompt, MCP or A2A interceptor carries no process id, so a `kill` it triggers stops nothing and is logged as failed.',
-    "For PI-001 in the README's interceptor example, `enforcement.jsonl` in the data directory gets a `kill` line with `\"success\":false` and `\"reason\":\"No PID to kill\"`, beside an `alert` line for PI-001 and one for DE-001.",
+    'An event from the prompt, MCP or A2A interceptor carries no process id, so a `kill` it triggers is skipped: it signals no process and leaves no line in `enforcement.jsonl`.',
+    "For PI-001 in the README's interceptor example, `enforcement.jsonl` in the data directory gets an `alert` line for PI-001 and one for DE-001, and no `kill` line.",
+    'A handler set with `arp.onEnforcement()` is still called with the `kill`, the action of the rule that matched.',
     'A config with a `rules` list runs that list in place of these seven, and `rules: []` runs none.',
     '`defaultConfig()` returns `rules: []`, and the constructor starts from it when it is given a path to a config file, or no config, so `new AgentRuntimeProtection()` runs no rules unless the config file it finds sets them.',
   ])
   assertSays(sectionText(readme, 'Runtime monitoring'), 'the README Runtime monitoring section', [
-    'Each match is then checked against the default rules: PI-001, at `critical`, gets an `alert` and a `kill`, which finds no process to stop for a prompt and is logged as failed, and DE-001, at `high`, an `alert`.',
+    'Each match is then checked against the default rules: PI-001, at `critical`, gets an `alert` and a `kill`, which is skipped because a prompt event names no process to stop, and DE-001, at `high`, an `alert`.',
     '[Default rules](docs/runtime-monitoring.md#default-rules) gives the action each rule takes, by severity, and the two rules that act at any severity.',
   ])
 })
@@ -369,6 +373,7 @@ const DATA_DIR_PROBE = String.raw`
   const arp = new AgentRuntimeProtection({ agentName: "my-agent", intelligence: { enabled: false }, monitors: off, dataDir: "data" });
   console.log("the data directory after the constructor: " + listing("data"));
   await arp.start();
+  console.log("the data directory after start(): " + listing("data"));
   for (const [category, severity] of [["normal", "info"], ["threat", "high"], ["violation", "high"]]) await arp.getEngine().emit(event("process", category, severity));
   await arp.stop();
   console.log("the data directory after three events: " + listing("data"));
@@ -476,8 +481,9 @@ test('the Files ARP writes section names the data directory and the twin log und
   assert.ok(config, "the README's first Runtime monitoring example constructs no AgentRuntimeProtection")
 
   assert.deepEqual(await probe(DATA_DIR_PROBE), [
-    'the default data directory after the constructor: empty',
-    'the data directory after the constructor: empty',
+    'the default data directory after the constructor: absent',
+    'the data directory after the constructor: absent',
+    'the data directory after start(): empty',
     'the data directory after three events: enforcement.jsonl, events.jsonl',
     'events.jsonl lines: 3',
     'enforcement.jsonl lines: alert',
@@ -527,9 +533,11 @@ test('the Files ARP writes section names the data directory and the twin log und
 
   assertSays(section, 'the Files ARP writes section', [
     'ARP writes in its data directory and, while the behavioral twin is on, in `.opena2a/arp` under the home directory.',
-    'The data directory is `dataDir` in the config, by default `.opena2a/arp` under the working directory, and the constructor creates it, before `start()`.',
+    'The data directory is `dataDir` in the config, by default `.opena2a/arp` under the working directory.',
+    'The constructor does not create it: `start()` does, or the first line ARP logs there, when an event comes before `start()`.',
     'ARP appends each event to `events.jsonl` there and each enforcement action to `enforcement.jsonl`.',
     'Once L2 has made a call, it also keeps the L2 budget there, in `budget.json`.',
+    'The filesystem monitor reports no change to a path in the data directory; when the data directory is the watched directory or holds it, the monitor leaves out only the files ARP writes there.',
     "The behavioral twin is on unless the config turns it off, so it is on for the README's first [Runtime monitoring](../README.md#runtime-monitoring) example.",
     'From `start()` on, it appends a line for each event to `.opena2a/arp/events.jsonl` under the home directory, wherever `dataDir` points.',
     'This is the line for a PI-001 match that is the first event after `start()`, with `...` for the values that change from run to run:',
@@ -541,7 +549,7 @@ test('the Files ARP writes section names the data directory and the twin log und
     'To turn the twin off, and with it both files under the home directory, set `intelligence: { runtimeTwin: { enabled: false } }`, which keeps L2 on, or `intelligence: { enabled: false }`, which turns L2 off as well.',
   ])
   assertSays(sectionText(readme, 'Runtime monitoring'), 'the README Runtime monitoring section', [
-    'ARP keeps its event and enforcement logs in `.opena2a/arp` under the working directory by default, and the constructor creates that directory.',
+    'ARP keeps its event and enforcement logs in `.opena2a/arp` under the working directory by default, and `start()` creates that directory.',
     'While the behavioral twin is on, as it is in the first example, it also logs each event after `start()` to `.opena2a/arp/events.jsonl` under your home directory.',
     'To turn that log off, set `intelligence: { runtimeTwin: { enabled: false } }`, which keeps L2 on, or `intelligence: { enabled: false }`, which turns L2 off as well.',
     'Each file ARP writes, and what each field of a line holds, is in [docs/runtime-monitoring.md](docs/runtime-monitoring.md#files-arp-writes).',

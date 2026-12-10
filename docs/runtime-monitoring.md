@@ -52,7 +52,7 @@ prompt high     [DE-001] System prompt extraction — attempting to extract syst
 
 With those monitors on, what the example prints depends on how long it runs, and a run on a loaded machine can last past a monitor's first poll:
 
-- The filesystem monitor reports the creation of the logs in the data directory.
+- The filesystem monitor adds no line: it does not report changes in the data directory, where the example's logs are created.
 - The process monitor polls every `monitors.process.intervalMs` milliseconds, 5000 by default, and each poll reports the `ps` it ran at `start()` or on the poll before as a `Child process terminated` line. The monitor runs `ps` with `execSync`, which starts it through `/bin/sh`. On Linux in the `node:20` container image, where `/bin/sh` is dash, the shell stays as the parent of `ps` while it runs, so each poll also reports that shell, as a second such line. On macOS the shell replaces itself with `ps`, so each poll prints one line.
 - The network monitor polls every `monitors.network.intervalMs` milliseconds, 10000 by default, lists the established connections of other processes too, and reports each destination it has not listed before as a `New outbound connection` line.
 - Once events from two sources fall within 60 seconds, the engine adds a `Cross-monitor correlation` line.
@@ -207,7 +207,7 @@ By severity, that comes to this, for the five rules that read the severity:
 
 The other two rules do not read the severity, so each adds its `alert` at any severity: `credential-leak-detected`, for a `threat` from `prompt` whose `data.patternId` is `OL-001`, and `anomaly-burst`, for an `anomaly` that is at least the 10th event in the last 60 seconds. An `anomaly` before that and a `normal` event get no action at any severity.
 
-`alert` calls the callback set with `arp.setAlertCallback()`. `kill` sends `SIGTERM` to the process whose id the event carries in `data.pid`. An event from the prompt, MCP or A2A interceptor carries no process id, so a `kill` it triggers stops nothing and is logged as failed. For PI-001 in the README's interceptor example, `enforcement.jsonl` in the data directory gets a `kill` line with `"success":false` and `"reason":"No PID to kill"`, beside an `alert` line for PI-001 and one for DE-001.
+`alert` calls the callback set with `arp.setAlertCallback()`. `kill` sends `SIGTERM` to the process whose id the event carries in `data.pid`. An event from the prompt, MCP or A2A interceptor carries no process id, so a `kill` it triggers is skipped: it signals no process and leaves no line in `enforcement.jsonl`. For PI-001 in the README's interceptor example, `enforcement.jsonl` in the data directory gets an `alert` line for PI-001 and one for DE-001, and no `kill` line. A handler set with `arp.onEnforcement()` is still called with the `kill`, the action of the rule that matched.
 
 A config with a `rules` list runs that list in place of these seven, and `rules: []` runs none. `defaultConfig()` returns `rules: []`, and the constructor starts from it when it is given a path to a config file, or no config, so `new AgentRuntimeProtection()` runs no rules unless the config file it finds sets them.
 
@@ -215,7 +215,7 @@ A config with a `rules` list runs that list in place of these seven, and `rules:
 
 ARP writes in its data directory and, while the behavioral twin is on, in `.opena2a/arp` under the home directory.
 
-The data directory is `dataDir` in the config, by default `.opena2a/arp` under the working directory, and the constructor creates it, before `start()`. ARP appends each event to `events.jsonl` there and each enforcement action to `enforcement.jsonl`. Once L2 has made a call, it also keeps the L2 budget there, in `budget.json`.
+The data directory is `dataDir` in the config, by default `.opena2a/arp` under the working directory. The constructor does not create it: `start()` does, or the first line ARP logs there, when an event comes before `start()`. ARP appends each event to `events.jsonl` there and each enforcement action to `enforcement.jsonl`. Once L2 has made a call, it also keeps the L2 budget there, in `budget.json`. The filesystem monitor reports no change to a path in the data directory; when the data directory is the watched directory or holds it, the monitor leaves out only the files ARP writes there.
 
 When `events.jsonl` or `enforcement.jsonl` in the data directory is larger than 50 MiB (52428800 bytes), ARP does not append the next line to it. It renames the file to its name followed by a dot and the time in milliseconds, as `Date.now()` returns it, and writes the line to a new file under the old name. The renamed files stay beside the new ones, so a data directory can also hold files such as `events.jsonl.1760000000000` and `enforcement.jsonl.1760000000000`.
 

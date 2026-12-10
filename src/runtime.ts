@@ -11,6 +11,11 @@
  * has settled, so the event and enforcement lines those calls write are in the
  * data directory by then. From then until the next `start()`, the runtime
  * writes nothing there.
+ *
+ * It also carries the fixes in ./engine-fixes: the constructor does not create
+ * the data directory, which `start()` or the first log line does; the
+ * filesystem monitor leaves that directory out; a `kill` for an event with no
+ * process id is skipped; and `getStatus()` gives each entry its `kind`.
  */
 import { AsyncLocalStorage } from 'async_hooks';
 import { randomUUID } from 'crypto';
@@ -24,6 +29,7 @@ import {
   type ProxyConfig,
 } from '@opena2a/aim-sdk/arp';
 import { AILayerCapture, runAsArpOwnWork } from './ai-capture';
+import { applyEngineFixes, dataDirOf, holdMkdir, monitorKind, type MonitorKind } from './engine-fixes';
 import { LoopbackProxy } from './proxy';
 
 /** AI-layer protection (prompt, MCP, A2A scanning), with capture settings. */
@@ -80,26 +86,47 @@ function notSettled(emit: EmitInFlight | undefined): EmitInFlight | undefined {
 /** The two methods of the engine's logger that write to the data directory. */
 type EngineLogWrites = Partial<Record<'logEvent' | 'logEnforcement', (entry: unknown) => void>>;
 
+/** The engine's `getStatus()`, with a `kind` on each entry of `monitors`. */
+export type ARPStatus = Omit<ReturnType<EngineAgentRuntimeProtection['getStatus']>, 'monitors'> & {
+  /** One entry for each monitor and interceptor the config turns on. Both filesystem ones have the type `filesystem`. */
+  monitors: Array<{ type: string; running: boolean; kind: MonitorKind }>;
+};
+
 export class AgentRuntimeProtection extends EngineAgentRuntimeProtection {
   private readonly aiCapture: AILayerCapture;
   private readonly loopbackProxy: LoopbackProxy | null;
   /** The calls of the engine's `emit` that have not settled. */
-  private readonly emitsInFlight = new Set<EmitInFlight>();
+  private readonly emitsInFlight: Set<EmitInFlight>;
   /** The emit the running code was called from: a handler, an alert callback, or what either started. */
-  private readonly emitContext = new AsyncLocalStorage<EmitInFlight>();
+  private readonly emitContext: AsyncLocalStorage<EmitInFlight>;
   /** Called when an emit settles or is parked in `stop()`. */
-  private stopWaiters: Array<() => void> = [];
+  private stopWaiters: Array<() => void>;
   /** The stop in progress, which every `stop()` call made meanwhile awaits. */
-  private stopping: Promise<void> | null = null;
+  private stopping: Promise<void> | null;
   /** True from the end of a stop to the next `start()`: nothing is written to the data directory. */
-  private stopped = false;
+  private stopped: boolean;
+  private readonly makeDataDir: () => void;
 
   constructor(configOrPath?: ARPConfig | string) {
     // Resolved here as the engine resolves it, so capture reads the same config.
     const config: ARPConfig = typeof configOrPath === 'string' ? loadConfig(configOrPath) : configOrPath ?? loadConfig();
-    super(config);
+    // The engine's constructor would create the data directory; `start()` does.
+    const dataDir = dataDirOf(config);
+    const release = holdMkdir(dataDir);
+    try {
+      super(config);
+    } finally {
+      release();
+    }
+    // Set here and not where they are declared: with a field set there, `super` could not be called in a `try`.
+    this.emitsInFlight = new Set();
+    this.emitContext = new AsyncLocalStorage();
+    this.stopWaiters = [];
+    this.stopping = null;
+    this.stopped = false;
     this.trackEmits();
     this.writeNothingOnceStopped();
+    this.makeDataDir = applyEngineFixes(this, dataDir);
     this.aiCapture = new AILayerCapture(this.getEngine(), config);
     // The requests L2 makes, in `analyze` and in the batch flush, are ARP's own.
     if (this.aiCapture.isConfigured()) runAsArpOwnWork(this.getIntelligence(), ['analyze', 'flushBatch']);
@@ -110,6 +137,7 @@ export class AgentRuntimeProtection extends EngineAgentRuntimeProtection {
   async start(): Promise<void> {
     if (this.isRunning()) return;
     this.stopped = false;
+    this.makeDataDir();
     await super.start();
     // Again, for a stop that ended while the monitors started.
     this.stopped = false;
@@ -234,6 +262,14 @@ export class AgentRuntimeProtection extends EngineAgentRuntimeProtection {
         if (!this.stopped) write.call(logger, entry);
       };
     }
+  }
+
+  /** The engine's status, where each entry of `monitors` also says whether it is a `monitor` or an `interceptor` */
+  getStatus(): ARPStatus {
+    const status = super.getStatus();
+    const monitors = (this as unknown as { monitors?: unknown }).monitors;
+    const instances: unknown[] = Array.isArray(monitors) ? monitors : [];
+    return { ...status, monitors: status.monitors.map((entry, index) => ({ ...entry, kind: monitorKind(instances[index]) })) };
   }
 
   /** The proxy `start()` started, while it runs, or null; `getPort()` gives its port */

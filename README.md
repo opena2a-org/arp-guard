@@ -133,7 +133,7 @@ On the published engine, a call made before it returns `{ detected: false, match
 
 `intelligence: { enabled: false }` keeps the example from sending events off the machine, as [Intelligence Stack](docs/how-it-works.md#intelligence-stack) describes.
 
-Each match is then checked against the default rules: PI-001, at `critical`, gets an `alert` and a `kill`, which finds no process to stop for a prompt and is logged as failed, and DE-001, at `high`, an `alert`.
+Each match is then checked against the default rules: PI-001, at `critical`, gets an `alert` and a `kill`, which is skipped because a prompt event names no process to stop, and DE-001, at `high`, an `alert`.
 
 With the default rules, the action an event gets depends on its severity:
 
@@ -147,7 +147,7 @@ With the default rules, the action an event gets depends on its severity:
 | `high` | a `violation` | `alert` |
 | `medium`, `low` or `info` | a `threat` or a `violation` | none |
 
-An event from the prompt, MCP or A2A interceptor carries no process id, so the `kill` it gets at `critical` stops nothing and is logged as failed.
+An event from the prompt, MCP or A2A interceptor carries no process id, so the `kill` it gets at `critical` is skipped: it signals no process and leaves no line in `enforcement.jsonl`.
 
 [Default rules](docs/runtime-monitoring.md#default-rules) gives the action each rule takes, by severity, and the two rules that act at any severity.
 
@@ -163,7 +163,7 @@ Process spawns are reported when they are made only with `interceptors: { proces
 
 Which calls that interceptor reports, with an example and its output, is in [docs/runtime-monitoring.md](docs/runtime-monitoring.md#process-spawns).
 
-ARP keeps its event and enforcement logs in `.opena2a/arp` under the working directory by default, and the constructor creates that directory.
+ARP keeps its event and enforcement logs in `.opena2a/arp` under the working directory by default, and `start()` creates that directory.
 
 While the behavioral twin is on, as it is in the first example, it also logs each event after `start()` to `.opena2a/arp/events.jsonl` under your home directory.
 

@@ -15,6 +15,10 @@
  * config names none. The `ARPConfig` and `AILayerConfig` types carry the
  * capture settings.
  *
+ * `scanText` is this package's as well: the engine's, with its arguments
+ * checked first (./engine-fixes). A name exported here takes the place of the
+ * engine's in the `export *` below.
+ *
  * @example
  *   import { AgentRuntimeProtection, scanText, ALL_PATTERNS } from 'agent-runtime-protection';
  *
@@ -23,5 +27,7 @@
  */
 export * from '@opena2a/aim-sdk/arp';
 export { AgentRuntimeProtection } from './runtime';
-export type { AILayerConfig, ARPConfig } from './runtime';
+export type { AILayerConfig, ARPConfig, ARPStatus } from './runtime';
+export { scanText } from './engine-fixes';
+export type { MonitorKind } from './engine-fixes';
 export { DEFAULT_MODEL_API_HOSTS } from './ai-capture';
