@@ -12,7 +12,8 @@
 // parseRules learns it. Three tests also run gitleaks: one on the same lines,
 // one on the lines in NOT_REPORTED and one on the lines in REPORTED. They run
 // only when the gitleaks on the PATH is GITLEAKS_VERSION, and skip with a
-// message otherwise.
+// message otherwise, unless GITLEAKS_REQUIRED is set, as the Build & Test job
+// of ci.yml sets it: then a test fails in place of the skip.
 //
 // The value a rule captures is also the text gitleaks tests its global
 // allowlist against, and that allowlist includes the one in the default
@@ -126,14 +127,37 @@ test(`the tests that run gitleaks skip, with a message, unless the gitleaks on t
   assert.equal(gitleaksSkip({ error: new Error('spawnSync gitleaks ENOENT') }), 'gitleaks is not on the PATH')
 })
 
+// The gitleaks version and checksum a workflow in .github/workflows installs.
+function installedGitleaks(file) {
+  const workflow = readFileSync(path.join(root, '.github', 'workflows', file), 'utf8')
+  return {
+    version: /^\s*GITLEAKS_VERSION:\s*"([^"]+)"\s*$/m.exec(workflow)?.[1],
+    sha256: /^\s*GITLEAKS_SHA256:\s*"([0-9a-f]{64})"\s*$/m.exec(workflow)?.[1],
+  }
+}
+
 test('GITLEAKS_VERSION is the version the secret scan installs', () => {
-  const workflow = readFileSync(path.join(root, '.github', 'workflows', 'security.yml'), 'utf8')
-  const pinned = /^\s*GITLEAKS_VERSION:\s*"([^"]+)"\s*$/m.exec(workflow)?.[1]
-  assert.equal(pinned, GITLEAKS_VERSION, 'the secret scan installs another gitleaks version: measure NOT_REPORTED with it, then set GITLEAKS_VERSION')
+  const { version } = installedGitleaks('security.yml')
+  assert.equal(version, GITLEAKS_VERSION, 'the secret scan installs another gitleaks version: measure NOT_REPORTED with it, then set GITLEAKS_VERSION')
+})
+
+// The Build & Test job of ci.yml installs gitleaks so that the tests here that
+// run it do not skip there, and sets GITLEAKS_REQUIRED so that they fail if
+// they would.
+test('the Build & Test job installs the gitleaks the secret scan installs, with the same checksum, and requires it for the tests', () => {
+  const secretScan = installedGitleaks('security.yml')
+  assert.ok(secretScan.sha256, 'the secret scan does not check the gitleaks tarball against a GITLEAKS_SHA256')
+  assert.deepEqual(installedGitleaks('ci.yml'), secretScan)
+  const ci = readFileSync(path.join(root, '.github', 'workflows', 'ci.yml'), 'utf8')
+  assert.match(ci, /^\s*GITLEAKS_REQUIRED:\s*"1"\s*$/m, 'ci.yml does not set GITLEAKS_REQUIRED for the tests')
 })
 
 const gitleaks = spawnSync('gitleaks', ['version'], { encoding: 'utf8' })
 const skip = gitleaksSkip(gitleaks)
+
+test('gitleaks is on the PATH, at GITLEAKS_VERSION, when GITLEAKS_REQUIRED is set', { skip: !process.env.GITLEAKS_REQUIRED && 'GITLEAKS_REQUIRED is not set' }, () => {
+  assert.equal(skip, false, `GITLEAKS_REQUIRED is set and the tests that run gitleaks would skip: ${skip}`)
+})
 
 test('gitleaks reports each sample line under its rule and prints no value', { skip }, () => {
   const input = Object.values(SAMPLES).map((sample) => sample.line).join('\n') + '\n'
