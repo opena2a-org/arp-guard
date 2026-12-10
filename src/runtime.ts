@@ -17,6 +17,9 @@
  * report the commands the process and network monitors run, and an `info`
  * event from the `process` source is not a source for cross-monitor
  * correlation.
+ *
+ * The process monitor reports a suspicious binary once per pid
+ * (./once-per-pid), not on every poll that finds it.
  */
 import { AsyncLocalStorage } from 'async_hooks';
 import { randomUUID } from 'crypto';
@@ -34,6 +37,7 @@ import {
   type ProxyConfig,
 } from '@opena2a/aim-sdk/arp';
 import { AILayerCapture, runAsArpOwnWork } from './ai-capture';
+import { reportSuspiciousBinaryOncePerPid } from './once-per-pid';
 import { ignoreOwnCalls, ignoreOwnPs, keepInfoProcessEventsOutOfCorrelation, listConnectionsAsOwnCommand } from './own-commands';
 import { LoopbackProxy } from './proxy';
 
@@ -116,8 +120,10 @@ export class AgentRuntimeProtection extends EngineAgentRuntimeProtection {
     if (this.aiCapture.isConfigured()) runAsArpOwnWork(this.getIntelligence(), ['analyze', 'flushBatch']);
     // The commands the monitors run are ARP's own, not the agent's.
     for (const monitor of (this as unknown as { monitors?: Monitor[] }).monitors ?? []) {
-      if (monitor instanceof ProcessMonitor) ignoreOwnPs(monitor);
-      else if (monitor instanceof NetworkMonitor) listConnectionsAsOwnCommand(monitor);
+      if (monitor instanceof ProcessMonitor) {
+        ignoreOwnPs(monitor);
+        reportSuspiciousBinaryOncePerPid(monitor);
+      } else if (monitor instanceof NetworkMonitor) listConnectionsAsOwnCommand(monitor);
       else if (monitor instanceof ProcessInterceptor) ignoreOwnCalls(monitor);
     }
     keepInfoProcessEventsOutOfCorrelation(this.getEngine());

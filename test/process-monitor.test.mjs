@@ -14,8 +14,14 @@
 // or the connections of the machine it runs on, nor on which of the tools the
 // machine has. The stand-in `ps` lists itself under its parent, as `ps` does,
 // records its pid, and lists the rows of a file the probe writes, so the test
-// decides which child processes the agent has. The stand-ins for `lsof` and
-// `ss` list one connection, always the same, and the one for `netstat` none.
+// decides which child processes the agent has, and what each one runs. The
+// stand-ins for `lsof` and `ss` list one connection, always the same, and the
+// one for `netstat` none.
+//
+// It also guards how often the process monitor reports a suspicious binary:
+// once per pid. The engine's monitor emits `Suspicious binary executed` for
+// each such process on every poll, so one `nc` left running was a `violation`
+// at `high`, and an `alert`, every poll interval.
 
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -30,21 +36,24 @@ const require = createRequire(import.meta.url)
 const dist = fileURLToPath(new URL('../dist/index.js', import.meta.url))
 const arp = require(dist)
 
-// `ps -ax -o pid=,ppid=` prints this process under its parent, then the rows
-// of the file `rows`. `ps ... -p <pid>` prints the details of a pid `rows`
+// A row of the file `rows` is a pid, the pid of its parent and, optionally, the
+// command the process runs, `sleep 60` when the row gives none.
+// `ps -ax -o pid=,ppid=` prints this process under its parent, then the pid and
+// the parent of each row. `ps ... -p <pid>` prints the details of a pid `rows`
 // holds, and exits 1 for any other, as `ps` does for a process that has ended.
 const STAND_IN_PS = `#!/usr/bin/env node
 const fs = require("fs");
 const path = require("path");
-const rows = fs.readFileSync(path.join(__dirname, "..", "rows"), "utf8").split("\\n").filter(Boolean);
+const rows = fs.readFileSync(path.join(__dirname, "..", "rows"), "utf8").split("\\n").filter(Boolean).map((line) => line.split(" "));
 const args = process.argv.slice(2);
 if (args.includes("-p")) {
-  const row = rows.find((line) => line.split(" ")[0] === args[args.indexOf("-p") + 1]);
+  const row = rows.find(([pid]) => pid === args[args.indexOf("-p") + 1]);
   if (!row) process.exit(1);
-  console.log(row + " nobody 0.0 0.0 sleep 60");
+  const [pid, ppid, ...command] = row;
+  console.log(pid, ppid, "nobody 0.0 0.0", command.join(" ") || "sleep 60");
 } else {
   fs.appendFileSync(path.join(__dirname, "..", "ps-pids"), process.pid + "\\n");
-  console.log([process.pid + " " + process.ppid].concat(rows).join("\\n"));
+  console.log([process.pid + " " + process.ppid].concat(rows.map(([pid, ppid]) => pid + " " + ppid)).join("\\n"));
 }
 `
 
@@ -117,6 +126,58 @@ test('a running process monitor reports a child process that started or ended, a
     'process info     New child process: PID 4243 — sleep 60',
     'process info     Child process terminated: PID 4243',
     'process info     Child process terminated: PID 4242',
+  ])
+})
+
+test('a running process monitor reports a suspicious binary once per pid, and not again on the polls that find it still there', { timeout: 120_000 }, async (t) => {
+  const { printed, psPids } = await probe(t, `
+(async () => {
+  const protection = new arp.AgentRuntimeProtection({ agentName: "probe", dataDir: "data", intelligence: { enabled: false }, monitors: { process: { intervalMs: 100 }, network: { enabled: false }, filesystem: { enabled: false } } });
+  protection.onEvent(print);
+  const me = process.pid;
+  await protection.start();
+  await polls(2);
+  rows("4242 " + me + " nc -l 4444\\n4243 " + me + "\\n");
+  await polls(5);
+  console.log("a second process runs a binary on the list");
+  rows("4242 " + me + " nc -l 4444\\n4243 " + me + "\\n4244 4243 /usr/bin/curl -s http://192.0.2.2/\\n");
+  await polls(5);
+  console.log("the first replaces itself with another binary on the list");
+  rows("4242 " + me + " wget http://192.0.2.2/\\n4243 " + me + "\\n4244 4243 /usr/bin/curl -s http://192.0.2.2/\\n");
+  await polls(5);
+  console.log("the first ends");
+  rows("4243 " + me + "\\n4244 4243 /usr/bin/curl -s http://192.0.2.2/\\n");
+  await polls(5);
+  console.log("another process has its pid");
+  rows("4242 " + me + " wget http://192.0.2.2/\\n4243 " + me + "\\n4244 4243 /usr/bin/curl -s http://192.0.2.2/\\n");
+  await polls(5);
+  await protection.stop();
+  console.log("the monitor starts again");
+  await protection.start();
+  await polls(5);
+  await protection.stop();
+  console.log(fs.readFileSync("data/events.jsonl", "utf8").split("\\n").filter((line) => line.includes("Suspicious binary executed")).length + " lines in the event log");
+})();
+`)
+  assert.ok(psPids.length >= 34, `the monitor listed processes ${psPids.length} times, fewer than two calls of start() and thirty-two polls make`)
+  assert.deepEqual(printed, [
+    'process info     New child process: PID 4242 — nc -l 4444',
+    'process info     New child process: PID 4243 — sleep 60',
+    'process high     Suspicious binary executed: nc (PID 4242)',
+    'a second process runs a binary on the list',
+    'process info     New child process: PID 4244 — /usr/bin/curl -s http://192.0.2.2/',
+    'process high     Suspicious binary executed: curl (PID 4244)',
+    'the first replaces itself with another binary on the list',
+    'process high     Suspicious binary executed: wget (PID 4242)',
+    'the first ends',
+    'process info     Child process terminated: PID 4242',
+    'another process has its pid',
+    'process info     New child process: PID 4242 — wget http://192.0.2.2/',
+    'process high     Suspicious binary executed: wget (PID 4242)',
+    'the monitor starts again',
+    'process high     Suspicious binary executed: wget (PID 4242)',
+    'process high     Suspicious binary executed: curl (PID 4244)',
+    '6 lines in the event log',
   ])
 })
 
