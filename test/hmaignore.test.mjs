@@ -714,6 +714,25 @@ test('no rule takes a finding in test/shim.test.mjs out of the score', () => {
   )
 })
 
+// hackmyagent 0.31.0 and 0.32.0 report AST-CRED-003 on the title line of
+// .gitleaks.toml, and 0.33.0 and 0.33.2 do not, with no rule on the file. A
+// `.gitleaks.toml:AST-CRED-003` rule changes neither: 0.32.0 does not apply a
+// `path:CHECK-ID` rule and reports the line all the same, and 0.33.2 has
+// nothing there for the rule to leave out. What the rule does leave out is a
+// real value written to the file later: with a line under the title that
+// assigns a credential-shaped value to an API key name, `secure --ci` (0.33.2)
+// reports AST-CRED-003, high, and exits 1; with the rule added it exits 0 and
+// counts that finding as excluded. test/hackmyagent-scan.test.mjs runs
+// hackmyagent on the file.
+test('no rule takes a finding in .gitleaks.toml out of the score', () => {
+  const covering = rulesCovering('.gitleaks.toml')
+  assert.deepEqual(
+    covering.map(({ at, text }) => `${at} ${text.trim()}`),
+    [],
+    'a rule on .gitleaks.toml leaves out a secret written to that file later; hackmyagent 0.33.x reports nothing there without one',
+  )
+})
+
 test('a rule covers a file when it names the file or a directory that holds it', () => {
   const covers = (line) => rulesCovering('test/shim.test.mjs', [{ parsed: parseLine(line) }]).length === 1
   for (const line of [
