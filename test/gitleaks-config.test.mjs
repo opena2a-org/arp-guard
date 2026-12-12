@@ -132,6 +132,15 @@ test('GITLEAKS_VERSION is the version the secret scan installs', () => {
   assert.equal(pinned, GITLEAKS_VERSION, 'the secret scan installs another gitleaks version: measure NOT_REPORTED with it, then set GITLEAKS_VERSION')
 })
 
+// Without it the tests below skip in CI, where no gitleaks is on the PATH.
+test('CI installs GITLEAKS_VERSION before it runs the tests', () => {
+  const workflow = readFileSync(path.join(root, '.github', 'workflows', 'ci.yml'), 'utf8')
+  const pinned = /^\s*GITLEAKS_VERSION:\s*"([^"]+)"\s*$/m.exec(workflow)
+  assert.equal(pinned?.[1], GITLEAKS_VERSION, 'CI installs another gitleaks version, or none: the tests that run gitleaks skip there')
+  const npmTest = /^\s*run: npm test\s*$/m.exec(workflow)
+  assert.ok(npmTest && pinned.index < npmTest.index, 'CI installs gitleaks after npm test, or does not run npm test')
+})
+
 const gitleaks = spawnSync('gitleaks', ['version'], { encoding: 'utf8' })
 const skip = gitleaksSkip(gitleaks)
 

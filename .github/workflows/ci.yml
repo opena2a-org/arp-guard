@@ -33,5 +33,20 @@ jobs:
         run: npm run lint
         continue-on-error: true
 
+      # The same gitleaks the secret scan in security.yml installs: the tests
+      # in test/gitleaks-config.test.mjs that run gitleaks skip on any other.
+      - name: Install gitleaks
+        env:
+          GITLEAKS_VERSION: "8.30.1"
+          GITLEAKS_SHA256: "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb"
+        working-directory: ${{ runner.temp }}
+        run: |
+          tarball="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          curl -sSfL -o "$tarball" "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/${tarball}"
+          echo "${GITLEAKS_SHA256}  ${tarball}" | sha256sum -c -
+          tar xzf "$tarball" gitleaks
+          sudo mv gitleaks /usr/local/bin/
+          gitleaks version
+
       - name: Test
         run: npm test
