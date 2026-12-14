@@ -20,6 +20,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { lastingPastFirstPolls, root, runAsDocumented } from './run-as-documented.mjs'
+import { needs } from './needs.mjs'
 
 const require = createRequire(import.meta.url)
 const { AgentRuntimeProtection, ARPProxy } = require('../dist/index.js')
@@ -372,7 +373,7 @@ test("with capture on as well, the proxy judges an A2A message by the body's fro
 // Before, capture took only 127.0.0.1 and localhost for the proxy's host, so
 // it scanned a request to the proxy at 0.0.0.0 as well, and the one request
 // gave two events.
-test('with capture on as well, a request sent through the proxy at 0.0.0.0 is scanned once, by the proxy, as one at 127.0.0.1 is', async () => {
+test('with capture on as well, a request sent through the proxy at 0.0.0.0 is scanned once, by the proxy, as one at 127.0.0.1 is', needs('address other than 127.0.0.1'), async () => {
   const mcp = await serve(() => ({ body: JSON.stringify({ jsonrpc: '2.0', id: 1, result: { content: [] } }) }))
   const { arp, events, cleanup } = protect({ mcp: { enabled: true, capture: true } }, [
     { pathPrefix: '/mcp', target: `http://${mcp.host}`, protocol: 'mcp-http' },
@@ -402,7 +403,7 @@ test('with capture on as well, a request sent through the proxy at 0.0.0.0 is sc
 // when capture scans it as well. A request to a host the proxy does not listen
 // on does not reach it, and gives one event when capture scans it. Each tool
 // is named after the host its request is sent to.
-test('capture leaves to the proxy a request to its port at 127.0.0.1 or 0.0.0.0, or at 127.0.0.1 or 0.0.0.0 as an IPv4-mapped IPv6 address, and scans one at a host the proxy does not listen on', async () => {
+test('capture leaves to the proxy a request to its port at 127.0.0.1 or 0.0.0.0, or at 127.0.0.1 or 0.0.0.0 as an IPv4-mapped IPv6 address, and scans one at a host the proxy does not listen on', needs('address other than 127.0.0.1'), async () => {
   const upstream = await serve(() => ({ body: JSON.stringify({ jsonrpc: '2.0', id: 1, result: { content: [] } }) }))
   const { arp, events, cleanup } = protect({ mcp: { enabled: true, capture: true } }, [
     { pathPrefix: '/mcp', target: `http://${upstream.host}`, protocol: 'mcp-http' },
@@ -468,7 +469,7 @@ const answering = (address, family) => (hostname, options, callback) =>
 // on. Each tool here is named after the way its request is sent, and the
 // upstream answers with `connection: keep-alive`, which the proxy passes on,
 // so the second request of a pair is sent on the connection of the first.
-test('with capture on as well, a request that reaches the proxy at a name, such as localhost, or 127.1 given as the hostname option, is scanned once, by the proxy, as one at 127.0.0.1 is', async () => {
+test('with capture on as well, a request that reaches the proxy at a name, such as localhost, or 127.1 given as the hostname option, is scanned once, by the proxy, as one at 127.0.0.1 is', needs('address other than 127.0.0.1'), async () => {
   const upstream = await serve(() => ({ headers: { connection: 'keep-alive' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, result: { content: [] } }) }))
   const { arp, events, cleanup } = protect({ mcp: { enabled: true, capture: true } }, [
     { pathPrefix: '/mcp', target: `http://${upstream.host}`, protocol: 'mcp-http' },
@@ -869,7 +870,7 @@ test('the Proxy section states the protocols and addresses capture leaves to the
 // Before, capture scanned each such request as sent to the name, and the proxy
 // scanned it as well on an openai-api, mcp-http or a2a route, so it gave two
 // events there. Each request here is sent at 127.0.0.1, then at 127.1.
-test('with capture on as well, a request that reaches the proxy at 127.1 gives on an openai-api, mcp-http, a2a or passthrough route the events it gives at 127.0.0.1, as the Proxy section says', async () => {
+test('with capture on as well, a request that reaches the proxy at 127.1 gives on an openai-api, mcp-http, a2a or passthrough route the events it gives at 127.0.0.1, as the Proxy section says', needs('address other than 127.0.0.1'), async () => {
   const upstream = await serve(() => ({ body: '{}' }))
   const { arp, events, cleanup } = protect(
     { prompt: { enabled: true, capture: true }, mcp: { enabled: true, capture: true }, a2a: { enabled: true, capture: true } },
@@ -1019,7 +1020,7 @@ test("with capture on as well, a request to the proxy on a path no upstream rout
 // here is sent at 127.0.0.1, then at 127.1, at which it reaches the proxy and
 // gives the same matches, and the last two at a name a lookup answers ::1 for,
 // at which they do not reach the proxy.
-test('with capture on as well, a request that reaches the proxy at 127.1 gives the matches one at 127.0.0.1 gives, and one at a name that does not reach the proxy is scanned by capture for the prompt interceptor on a route to a model API host, whatever its protocol, as the Proxy section says', async () => {
+test('with capture on as well, a request that reaches the proxy at 127.1 gives the matches one at 127.0.0.1 gives, and one at a name that does not reach the proxy is scanned by capture for the prompt interceptor on a route to a model API host, whatever its protocol, as the Proxy section says', needs('address other than 127.0.0.1'), async () => {
   const reply = JSON.stringify({ choices: [{ message: { role: 'assistant', content: LEAK } }] })
   const model = await serve(() => ({ body: reply }))
   const tools = await serve(() => ({ body: '{}' }))
@@ -1326,7 +1327,7 @@ test('with capture on as well, a body over 1 MiB sent through the proxy on an op
 // route to the same target, whose requests the proxy does not scan, capture
 // does not scan the request for the prompt interceptor either. A request at a
 // name that reaches the proxy is scanned by the proxy, as one at 127.0.0.1 is.
-test("with capture on as well, a request to the proxy's port at a name, on a path routed to an openai-api upstream whose target is not in aiLayer.prompt.hosts, is scanned by capture for the prompt interceptor, and its reply as well, when it does not reach the proxy, and by the proxy when it does, as the Proxy section says", async () => {
+test("with capture on as well, a request to the proxy's port at a name, on a path routed to an openai-api upstream whose target is not in aiLayer.prompt.hosts, is scanned by capture for the prompt interceptor, and its reply as well, when it does not reach the proxy, and by the proxy when it does, as the Proxy section says", needs('address other than 127.0.0.1'), async () => {
   const reply = JSON.stringify({ choices: [{ message: { role: 'assistant', content: LEAK } }] })
   const model = await serve(() => ({ body: reply }))
   // The default aiLayer.prompt.hosts, which does not name the model's host.
@@ -1454,7 +1455,7 @@ test("with capture on as well, a request to the proxy's port at a name, on a pat
 // sent at 127.0.0.1, and PI-001 and DE-001 sent at localhost. On a passthrough
 // route to the same target, whose requests the proxy does not scan, capture
 // does not scan the request for the prompt interceptor at 127.0.0.1 either.
-test('with capture on as well, a prompt injection in a tool message, sent through the proxy on an openai-api route whose target is not in aiLayer.prompt.hosts, gives the same events at 127.0.0.1 as at localhost, as the Proxy section says', async () => {
+test('with capture on as well, a prompt injection in a tool message, sent through the proxy on an openai-api route whose target is not in aiLayer.prompt.hosts, gives the same events at 127.0.0.1 as at localhost, as the Proxy section says', needs('address other than 127.0.0.1'), async () => {
   const model = await serve(() => ({ body: JSON.stringify({ choices: [] }) }))
   // The default aiLayer.prompt.hosts, which does not name the model's host.
   const { arp, events, cleanup } = protect(
