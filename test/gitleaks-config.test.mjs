@@ -12,7 +12,8 @@
 // parseRules learns it. Three tests also run gitleaks: one on the same lines,
 // one on the lines in NOT_REPORTED and one on the lines in REPORTED. They run
 // only when the gitleaks on the PATH is GITLEAKS_VERSION, and skip with a
-// message otherwise.
+// message otherwise. The Build & Test job of .github/workflows/ci.yml installs
+// that version, so they run on every pull request; a test here holds the step.
 //
 // The value a rule captures is also the text gitleaks tests its global
 // allowlist against, and that allowlist includes the one in the default
@@ -130,6 +131,36 @@ test('GITLEAKS_VERSION is the version the secret scan installs', () => {
   const workflow = readFileSync(path.join(root, '.github', 'workflows', 'security.yml'), 'utf8')
   const pinned = /^\s*GITLEAKS_VERSION:\s*"([^"]+)"\s*$/m.exec(workflow)?.[1]
   assert.equal(pinned, GITLEAKS_VERSION, 'the secret scan installs another gitleaks version: measure NOT_REPORTED with it, then set GITLEAKS_VERSION')
+})
+
+// The lines of the step named "Install gitleaks" in a workflow, from its
+// `- name:` line to the line before the next step or the end of the steps.
+function installStep(workflow) {
+  const lines = workflow.split('\n')
+  const start = lines.findIndex((line) => /^\s*- name: Install gitleaks\s*$/.test(line))
+  if (start === -1) return null
+  const indent = lines[start].length - lines[start].trimStart().length
+  let end = start + 1
+  while (end < lines.length && (lines[end].trim() === '' || lines[end].length - lines[end].trimStart().length > indent)) end++
+  return lines.slice(start, end).join('\n').trimEnd()
+}
+
+// Without gitleaks on the runner the tests below skip, and a skip passes: the
+// Build & Test job of .github/workflows/ci.yml would be green with none of
+// them run. The job installs gitleaks with the step of the secret scan, so
+// that both run one version, checked against one SHA-256.
+test('the Build & Test job installs gitleaks, with the step of the secret scan, before it runs the tests', () => {
+  const ci = readFileSync(path.join(root, '.github', 'workflows', 'ci.yml'), 'utf8')
+  const scan = installStep(readFileSync(path.join(root, '.github', 'workflows', 'security.yml'), 'utf8'))
+  assert.ok(scan, 'security.yml has no step named "Install gitleaks"')
+  const job = /^  build-and-test:\n(?:(?:    .*)?\n)*/m.exec(ci)?.[0]
+  assert.ok(job, 'ci.yml has no build-and-test job')
+  const step = installStep(job)
+  assert.ok(step, 'the build-and-test job of ci.yml has no step named "Install gitleaks", so the tests that run gitleaks skip there')
+  assert.equal(step, scan, 'the build-and-test job of ci.yml installs gitleaks another way than the secret scan of security.yml')
+  const tests = job.indexOf('run: npm test')
+  assert.ok(tests !== -1, 'the build-and-test job of ci.yml does not run npm test')
+  assert.ok(job.indexOf(step) < tests, 'the build-and-test job of ci.yml installs gitleaks after it runs the tests')
 })
 
 const gitleaks = spawnSync('gitleaks', ['version'], { encoding: 'utf8' })
