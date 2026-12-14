@@ -32,6 +32,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { root, runAsDocumented } from './run-as-documented.mjs'
+import { needs } from './needs.mjs'
 
 const readme = readFileSync(join(root, 'README.md'), 'utf8')
 const page = readFileSync(join(root, 'docs', 'runtime-monitoring.md'), 'utf8')
@@ -840,7 +841,7 @@ const POLL_PROBE = String.raw`
 })();
 `
 
-test('the AI-layer capture section says what a poll of the process monitor prints: a child process that started or ended, and not the `ps` it runs', async () => {
+test('the AI-layer capture section says what a poll of the process monitor prints: a child process that started or ended, and not the `ps` it runs', needs('process list'), async () => {
   assert.deepEqual(await probe(POLL_PROBE, '', { timeout: 60_000 }), [
     'the agent starts a child process',
     'process info     New child process: PID <pid> — sleep 60',
