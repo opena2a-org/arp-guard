@@ -13,9 +13,15 @@ on:
   schedule:
     - cron: "0 6 * * 1"
 
+# Only a pull request's run gives way to a later one: a new commit on the pull
+# request replaces what the run was reading. A push run reads the commits of
+# its own push and the weekly run reads the full history, so neither is
+# replaced by a later run. Each run that is not a pull request's is in a group
+# of its own, since a run that waits in a group another run shares is cancelled
+# when a third is queued, whatever cancel-in-progress says.
 concurrency:
-  group: security-${{ github.ref }}
-  cancel-in-progress: true
+  group: security-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
