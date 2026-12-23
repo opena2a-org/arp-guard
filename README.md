@@ -163,7 +163,7 @@ Process spawns are reported when they are made only with `interceptors: { proces
 
 Which calls that interceptor reports, with an example and its output, is in [docs/runtime-monitoring.md](https://github.com/opena2a-org/arp-guard/blob/main/docs/runtime-monitoring.md#process-spawns).
 
-ARP keeps its event and enforcement logs in `.opena2a/arp` under the working directory by default, and the constructor creates that directory.
+ARP keeps its event and enforcement logs in `.opena2a/arp` under the working directory by default, and `start()` creates that directory.
 
 While the behavioral twin is on, as it is in the first example, it also logs each event after `start()` to `.opena2a/arp/events.jsonl` under your home directory.
 
