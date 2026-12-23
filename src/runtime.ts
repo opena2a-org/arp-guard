@@ -23,6 +23,9 @@
  *
  * `getStatus()` gives each entry of `monitors` a `kind`, `monitor` or
  * `interceptor`: the engine gives the two of one source the same `type`.
+ *
+ * The data directory is made when `start()` runs (./data-dir), not by the
+ * constructor.
  */
 import { AsyncLocalStorage } from 'async_hooks';
 import { randomUUID } from 'crypto';
@@ -45,6 +48,7 @@ import {
   type ProxyConfig,
 } from '@opena2a/aim-sdk/arp';
 import { AILayerCapture, runAsArpOwnWork } from './ai-capture';
+import { LateDataDirRuntime } from './data-dir';
 import { reportSuspiciousBinaryOncePerPid } from './once-per-pid';
 import { ignoreOwnCalls, ignoreOwnPs, keepInfoProcessEventsOutOfCorrelation, listConnectionsAsOwnCommand } from './own-commands';
 import { LoopbackProxy } from './proxy';
@@ -120,7 +124,7 @@ function notSettled(emit: EmitInFlight | undefined): EmitInFlight | undefined {
 /** The two methods of the engine's logger that write to the data directory. */
 type EngineLogWrites = Partial<Record<'logEvent' | 'logEnforcement', (entry: unknown) => void>>;
 
-export class AgentRuntimeProtection extends EngineAgentRuntimeProtection {
+export class AgentRuntimeProtection extends LateDataDirRuntime {
   private readonly aiCapture: AILayerCapture;
   private readonly loopbackProxy: LoopbackProxy | null;
   /** The calls of the engine's `emit` that have not settled. */
@@ -155,7 +159,7 @@ export class AgentRuntimeProtection extends EngineAgentRuntimeProtection {
     this.loopbackProxy = config.proxy ? new LoopbackProxy(this.getEngine(), config.proxy, config.aiLayer) : null;
   }
 
-  /** Start all monitors, then the proxy when the config sets one, then AI-layer capture */
+  /** Make the data directory, start all monitors, then the proxy when the config sets one, then AI-layer capture */
   async start(): Promise<void> {
     if (this.isRunning()) return;
     this.stopped = false;
