@@ -32,6 +32,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { root, runAsDocumented } from './run-as-documented.mjs'
+import { needs } from './needs.mjs'
 
 const readme = readFileSync(join(root, 'README.md'), 'utf8')
 const page = readFileSync(join(root, 'docs', 'runtime-monitoring.md'), 'utf8')
@@ -361,7 +362,8 @@ function readmeRuntimeMonitoring() {
 }
 
 // The data directory: when it is made, what is in it after three events and
-// one enforcement action, and when budget.json appears, with a stand-in L2
+// one enforcement action, what an event before start() leaves, and when
+// budget.json appears, with a stand-in L2
 // adapter that records its calls, so nothing leaves the machine.
 const DATA_DIR_PROBE = String.raw`
 (async () => {
@@ -370,11 +372,15 @@ const DATA_DIR_PROBE = String.raw`
   const arp = new AgentRuntimeProtection({ agentName: "my-agent", intelligence: { enabled: false }, monitors: off, dataDir: "data" });
   console.log("the data directory after the constructor: " + listing("data"));
   await arp.start();
+  console.log("the data directory after start(): " + listing("data"));
   for (const [category, severity] of [["normal", "info"], ["threat", "high"], ["violation", "high"]]) await arp.getEngine().emit(event("process", category, severity));
   await arp.stop();
   console.log("the data directory after three events: " + listing("data"));
   console.log("events.jsonl lines: " + jsonLines("data/events.jsonl").length);
   console.log("enforcement.jsonl lines: " + jsonLines("data/enforcement.jsonl").map((entry) => entry.action).join(", "));
+  const early = new AgentRuntimeProtection({ agentName: "my-agent", intelligence: { enabled: false }, monitors: off, dataDir: "early-data" });
+  await early.getEngine().emit(event("process", "normal", "info"));
+  console.log("a data directory after an event before start(): " + listing("early-data"));
   const l2 = new AgentRuntimeProtection({ agentName: "my-agent", monitors: off, dataDir: "l2-data", intelligence: { adapter: "ollama", enableBatching: false, runtimeTwin: { enabled: false } } });
   let calls = 0;
   l2.getIntelligence().adapter = { name: "stand-in", estimateCost: () => 0, assess: async () => { calls++; return { content: "CONSISTENT: NO\nCONFIDENCE: 0.5\nREASONING: probe\nACTION: ALERT", inputTokens: 1, outputTokens: 1 }; } };
@@ -477,11 +483,13 @@ test('the Files ARP writes section names the data directory and the twin log und
   assert.ok(config, "the README's first Runtime monitoring example constructs no AgentRuntimeProtection")
 
   assert.deepEqual(await probe(DATA_DIR_PROBE), [
-    'the default data directory after the constructor: empty',
-    'the data directory after the constructor: empty',
+    'the default data directory after the constructor: absent',
+    'the data directory after the constructor: absent',
+    'the data directory after start(): empty',
     'the data directory after three events: enforcement.jsonl, events.jsonl',
     'events.jsonl lines: 3',
     'enforcement.jsonl lines: alert',
+    'a data directory after an event before start(): events.jsonl',
     'budget.json before an L2 call: absent',
     'budget.json after 1 L2 call: present',
     'the home directory, with the twin off: absent',
@@ -528,7 +536,9 @@ test('the Files ARP writes section names the data directory and the twin log und
 
   assertSays(section, 'the Files ARP writes section', [
     'ARP writes in its data directory and, while the behavioral twin is on, in `.opena2a/arp` under the home directory.',
-    'The data directory is `dataDir` in the config, by default `.opena2a/arp` under the working directory, and the constructor creates it, before `start()`.',
+    'The data directory is `dataDir` in the config, by default `.opena2a/arp` under the working directory.',
+    '`start()` creates it, and the constructor does not, so an instance that is constructed and never started leaves no directory.',
+    'An event emitted on the engine before `start()` is logged as well, and its line creates the directory.',
     'ARP appends each event to `events.jsonl` there and each enforcement action to `enforcement.jsonl`.',
     'Once L2 has made a call, it also keeps the L2 budget there, in `budget.json`.',
     "The behavioral twin is on unless the config turns it off, so it is on for the README's first [Runtime monitoring](../README.md#runtime-monitoring) example.",
@@ -542,7 +552,7 @@ test('the Files ARP writes section names the data directory and the twin log und
     'To turn the twin off, and with it both files under the home directory, set `intelligence: { runtimeTwin: { enabled: false } }`, which keeps L2 on, or `intelligence: { enabled: false }`, which turns L2 off as well.',
   ])
   assertSays(sectionText(readme, 'Runtime monitoring'), 'the README Runtime monitoring section', [
-    'ARP keeps its event and enforcement logs in `.opena2a/arp` under the working directory by default, and the constructor creates that directory.',
+    'ARP keeps its event and enforcement logs in `.opena2a/arp` under the working directory by default, and `start()` creates that directory.',
     'While the behavioral twin is on, as it is in the first example, it also logs each event after `start()` to `.opena2a/arp/events.jsonl` under your home directory.',
     'To turn that log off, set `intelligence: { runtimeTwin: { enabled: false } }`, which keeps L2 on, or `intelligence: { enabled: false }`, which turns L2 off as well.',
     'Each file ARP writes, and what each field of a line holds, is in [docs/runtime-monitoring.md](https://github.com/opena2a-org/arp-guard/blob/main/docs/runtime-monitoring.md#files-arp-writes).',
@@ -840,7 +850,7 @@ const POLL_PROBE = String.raw`
 })();
 `
 
-test('the AI-layer capture section says what a poll of the process monitor prints: a child process that started or ended, and not the `ps` it runs', async () => {
+test('the AI-layer capture section says what a poll of the process monitor prints: a child process that started or ended, and not the `ps` it runs', needs('process list'), async () => {
   assert.deepEqual(await probe(POLL_PROBE, '', { timeout: 60_000 }), [
     'the agent starts a child process',
     'process info     New child process: PID <pid> — sleep 60',
