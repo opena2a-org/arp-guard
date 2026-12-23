@@ -20,14 +20,22 @@
  *
  * The process monitor reports a suspicious binary once per pid
  * (./once-per-pid), not on every poll that finds it.
+ *
+ * `getStatus()` gives each entry of `monitors` a `kind`, `monitor` or
+ * `interceptor`: the engine gives the two of one source the same `type`.
  */
 import { AsyncLocalStorage } from 'async_hooks';
 import { randomUUID } from 'crypto';
 import {
+  A2AProtocolInterceptor,
   AgentRuntimeProtection as EngineAgentRuntimeProtection,
+  FilesystemInterceptor,
+  MCPProtocolInterceptor,
+  NetworkInterceptor,
   NetworkMonitor,
   ProcessInterceptor,
   ProcessMonitor,
+  PromptInterceptor,
   loadConfig,
   type AILayerConfig as EngineAILayerConfig,
   type ARPConfig as EngineARPConfig,
@@ -72,6 +80,23 @@ export interface ARPConfig extends EngineARPConfig {
    */
   proxy?: ProxyConfig;
 }
+
+type EngineStatus = ReturnType<EngineAgentRuntimeProtection['getStatus']>;
+
+/** The engine's status, with the `kind` of each entry of `monitors`. */
+type Status = Omit<EngineStatus, 'monitors'> & {
+  monitors: Array<EngineStatus['monitors'][number] & { kind: 'monitor' | 'interceptor' }>;
+};
+
+/** The engine's classes that report what passes through a call, not what a poll or a watch finds. */
+const INTERCEPTORS = [
+  ProcessInterceptor,
+  NetworkInterceptor,
+  FilesystemInterceptor,
+  PromptInterceptor,
+  MCPProtocolInterceptor,
+  A2AProtocolInterceptor,
+];
 
 /** What a monitor passes to the engine's `emit`, and the event `emit` makes of it. */
 type EmittedEvent = Parameters<EventEngine['emit']>[0];
@@ -119,7 +144,7 @@ export class AgentRuntimeProtection extends EngineAgentRuntimeProtection {
     // The requests L2 makes, in `analyze` and in the batch flush, are ARP's own.
     if (this.aiCapture.isConfigured()) runAsArpOwnWork(this.getIntelligence(), ['analyze', 'flushBatch']);
     // The commands the monitors run are ARP's own, not the agent's.
-    for (const monitor of (this as unknown as { monitors?: Monitor[] }).monitors ?? []) {
+    for (const monitor of this.engineMonitors()) {
       if (monitor instanceof ProcessMonitor) {
         ignoreOwnPs(monitor);
         reportSuspiciousBinaryOncePerPid(monitor);
@@ -258,6 +283,27 @@ export class AgentRuntimeProtection extends EngineAgentRuntimeProtection {
         if (!this.stopped) write.call(logger, entry);
       };
     }
+  }
+
+  /** The monitors and interceptors the engine made from the config, in the order `getStatus()` lists them. */
+  private engineMonitors(): Monitor[] {
+    return (this as unknown as { monitors?: Monitor[] }).monitors ?? [];
+  }
+
+  /**
+   * Get current status. A monitor and the interceptor of the same source have
+   * one `type`, such as `filesystem`; `kind` says which of the two an entry is.
+   */
+  getStatus(): Status {
+    const status = super.getStatus();
+    const monitors = this.engineMonitors();
+    return {
+      ...status,
+      monitors: status.monitors.map((entry, index) => ({
+        ...entry,
+        kind: INTERCEPTORS.some((Interceptor) => monitors[index] instanceof Interceptor) ? 'interceptor' : 'monitor',
+      })),
+    };
   }
 
   /** The proxy `start()` started, while it runs, or null; `getPort()` gives its port */
