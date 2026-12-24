@@ -81,6 +81,13 @@ jobs:
         if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
         run: gitleaks git --config .gitleaks.toml -v --redact .
 
+      # An event that none of the three steps above names (one added to `on:`
+      # later) does not leave the job green with no scan run: it reads every
+      # commit.
+      - name: Run gitleaks (any other event, full history)
+        if: github.event_name != 'pull_request' && github.event_name != 'push' && github.event_name != 'schedule' && github.event_name != 'workflow_dispatch'
+        run: gitleaks git --config .gitleaks.toml -v --redact .
+
   dependency-audit:
     name: Dependency Audit
     runs-on: ubuntu-latest
