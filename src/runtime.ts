@@ -30,7 +30,8 @@
  * The filesystem monitor reports nothing for the data directory, nor for a
  * directory the runtime made to hold it (./own-writes), so the logs the
  * runtime writes there are not events and not a source for cross-monitor
- * correlation.
+ * correlation. It leaves nothing out through a symbolic link: a data
+ * directory reached through one leaves the monitor as the engine made it.
  */
 import { AsyncLocalStorage } from 'async_hooks';
 import { randomUUID } from 'crypto';

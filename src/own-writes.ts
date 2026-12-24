@@ -15,6 +15,16 @@
  *
  * The engine's filesystem interceptor is given the data directory to leave
  * out; its filesystem monitor takes no such list.
+ *
+ * What is left out is the data directory the config names, and never a tree a
+ * symbolic link leads to. The runtime makes the data directory with a
+ * recursive `mkdir`, which takes a link to a directory for the directory, so a
+ * repository or an agent can leave `.opena2a/arp` as a link to `..`. Were the
+ * link followed to find what to leave out, the monitor would report nothing
+ * for the whole working directory. So a path is left out only when the data
+ * directory is under the watched directory by the names the config gives it,
+ * and each directory from the watched one down to it is a directory, and not
+ * a link, when the change is reported.
  */
 import fs = require('fs');
 import path = require('path');
@@ -28,6 +38,17 @@ export interface OwnDirectories {
   dataDir: string;
   /** How many directories above the data directory the runtime made to hold it. */
   madeAbove: number;
+}
+
+/**
+ * The directories under one watched directory that hold the data directory:
+ * each directory from the one just under the watched directory down to the
+ * data directory, which is the last.
+ */
+interface OwnUnderWatched {
+  chain: string[];
+  /** The index in `chain` of the first directory the runtime made. */
+  firstMade: number;
 }
 
 /**
@@ -50,12 +71,48 @@ function realPathOf(dir: string): string {
   }
 }
 
-function isDirectory(target: string): boolean {
+/** Whether `target` is a directory, and not a symbolic link to one. */
+function isDirectoryItself(target: string): boolean {
   try {
-    return fs.statSync(target).isDirectory();
+    return fs.lstatSync(target).isDirectory();
   } catch {
     return false;
   }
+}
+
+/** The path of `target` from `dir` when `target` is under `dir` and is not `dir`, or null. */
+function pathBelow(dir: string, target: string): string | null {
+  const below = path.relative(dir, target);
+  if (below === '' || below === '..' || below.startsWith('..' + path.sep) || path.isAbsolute(below)) return null;
+  return below;
+}
+
+/**
+ * The directories that hold the data directory `named` under the watched
+ * directory `base`, or null when nothing under `base` is to be left out.
+ *
+ * `base` has its links resolved, and `named` is the path the config gives.
+ * The data directory counts as under `base` only when its resolved path is
+ * under `base`, and is not `base` or a directory above it; when the config
+ * names it by the same names from `base` down; and when what the config names
+ * above those is `base`. So a link above the watched directory, such as the
+ * one the temp directory of macOS is reached through, is followed, and a link
+ * at the data directory, or between the watched directory and it, is not: the
+ * tree it leads to is one the config does not name.
+ */
+function ownUnder(base: string, named: string, madeAbove: number): OwnUnderWatched | null {
+  const below = pathBelow(base, realPathOf(named));
+  if (below === null) return null;
+  const names = below.split(path.sep);
+  const above = path.resolve(named, ...names.map(() => '..'));
+  if (path.relative(path.join(above, below), named) !== '') return null;
+  try {
+    if (path.relative(fs.realpathSync(above), base) !== '') return null;
+  } catch {
+    return null;
+  }
+  const chain = names.map((_, index) => path.join(base, ...names.slice(0, index + 1)));
+  return { chain, firstMade: Math.max(0, chain.length - 1 - Math.max(0, madeAbove)) };
 }
 
 /**
@@ -69,6 +126,14 @@ function isDirectory(target: string): boolean {
  * out for as long as it is a directory, so its removal is reported. Every
  * other event of the monitor is emitted as before.
  *
+ * Nothing is left out through a symbolic link. A data directory that is
+ * reached through a link at its own name, or at a directory between the
+ * watched directory and it, leaves the monitor as the engine made it, and so
+ * does a data directory that is the watched directory or holds it. A path is
+ * left out only while each directory from the watched one down to the data
+ * directory is a directory and not a link, so the removal of the data
+ * directory, and a link put in its place, are reported.
+ *
  * `own` is read when the monitor starts, and at the first event of a monitor
  * that was not started through `start()`.
  */
@@ -78,33 +143,38 @@ export function ignoreOwnWrites(monitor: Monitor, own: () => OwnDirectories): vo
   const start = owner.start;
   if (typeof handleEvent !== 'function' || typeof start !== 'function') return;
 
-  /** The data directory and the directories made above it, with links resolved. */
-  let resolved: { dataDir: string; above: string[] } | null = null;
-  const resolve = (): { dataDir: string; above: string[] } => {
-    const { dataDir, madeAbove } = own();
-    const real = realPathOf(dataDir);
-    const above: string[] = [];
-    for (let dir = path.dirname(real), level = 0; level < madeAbove && dir !== path.dirname(dir); level++) {
-      above.push(dir);
-      dir = path.dirname(dir);
+  /** What the runtime writes in, and what that leaves out under each watched directory read so far. */
+  let read: { own: OwnDirectories; under: Map<string, OwnUnderWatched | null> } | null = null;
+  const readOwn = (): NonNullable<typeof read> => ({ own: own(), under: new Map() });
+
+  /** Whether `changed`, a path under the watched directory `base`, is one the runtime writes. */
+  const isOwn = (changed: string, base: string): boolean => {
+    read ??= readOwn();
+    let under = read.under.get(base);
+    if (under === undefined) {
+      under = ownUnder(base, path.resolve(read.own.dataDir), read.own.madeAbove);
+      read.under.set(base, under);
     }
-    return { dataDir: real, above };
+    if (under === null) return false;
+    const { chain, firstMade } = under;
+    const last = chain.length - 1;
+    // The directory of the chain that `changed` is, or the data directory for a path under it.
+    let index = chain.indexOf(changed);
+    if (index === -1 && pathBelow(chain[last], changed) !== null) index = last;
+    if (index < firstMade) return false;
+    // Read at each change: a link can take the place of a directory while the monitor runs.
+    return chain.slice(0, index + 1).every(isDirectoryItself);
   };
 
   owner.handleEvent = function (this: unknown, eventType: unknown, filename: unknown, basePath: unknown, ...rest: unknown[]) {
-    if (typeof filename === 'string' && typeof basePath === 'string') {
-      resolved ??= resolve();
-      const changed = path.join(basePath, filename);
-      if (changed === resolved.dataDir || changed.startsWith(resolved.dataDir + path.sep)) return undefined;
-      if (resolved.above.includes(changed) && isDirectory(changed)) return undefined;
-    }
+    if (typeof filename === 'string' && typeof basePath === 'string' && isOwn(path.join(basePath, filename), basePath)) return undefined;
     return (handleEvent as AnyFunction).call(this, eventType, filename, basePath, ...rest);
   };
 
   // The runtime makes the data directory before it starts the monitors, so
   // the paths read here are the ones this run writes.
   owner.start = function (this: unknown, ...args: unknown[]) {
-    resolved = resolve();
+    read = readOwn();
     return (start as AnyFunction).apply(this, args);
   };
 }
