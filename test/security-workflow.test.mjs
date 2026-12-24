@@ -17,6 +17,13 @@
 // own under it. They evaluate the two expressions for the comparison with
 // github.event_name and for `&&` and `||` between github values, and fail on
 // an expression that holds anything else.
+//
+// Guards the secret scan as well: on any event, one named by a step of the
+// secret-scan job or not, a step that runs `gitleaks git` runs. Each scan step
+// is under an `if:` on the event name, so an event that no step names (one
+// added to `on:` later) would end the job green with no commit read. The
+// checks read the steps of the job as text too: a step starts at `- ` under
+// `steps:`, and its `if:` is on a line of its own.
 
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -44,9 +51,10 @@ function valueOf(block, key) {
 }
 
 // The value of a `${{ }}` expression built of github.<name>, 'strings', ==,
-// && and ||, with the precedence GitHub gives them: == over && over ||.
+// !=, && and ||, with the precedence GitHub gives them: == and != over &&
+// over ||.
 function evaluate(expression, github) {
-  const tokens = expression.match(/github\.\w+|'[^']*'|==|&&|\|\||\S+/g) ?? []
+  const tokens = expression.match(/github\.\w+|'[^']*'|==|!=|&&|\|\||\S+/g) ?? []
   let at = 0
   const operand = () => {
     const token = tokens[at++]
@@ -56,9 +64,9 @@ function evaluate(expression, github) {
   }
   const equality = () => {
     const left = operand()
-    if (tokens[at] !== '==') return left
-    at++
-    return left === operand()
+    if (tokens[at] !== '==' && tokens[at] !== '!=') return left
+    const equal = tokens[at++] === '=='
+    return (left === operand()) === equal
   }
   const and = () => {
     let left = equality()
@@ -128,7 +136,100 @@ test('the expression check reads == before && and && before ||, and fails on wha
   assert.equal(evaluate(" github.event_name == 'pull_request' && github.ref || github.run_id ", pullRequest(7, '100')), 'refs/pull/7/merge')
   assert.equal(evaluate(" github.event_name == 'pull_request' && github.ref || github.run_id ", onMain('push', '100')), '100')
   assert.equal(evaluate(" github.event_name == 'pull_request' ", onMain('schedule', '100')), false)
-  assert.throws(() => evaluate(" github.event_name != 'push' ", onMain('push', '100')), /does not read/)
+  assert.equal(evaluate(" github.event_name != 'push' ", onMain('push', '100')), false)
+  assert.equal(evaluate(" github.event_name != 'push' && github.event_name != 'schedule' ", onMain('release', '100')), true)
+  assert.equal(evaluate(" github.event_name != 'push' && github.event_name != 'schedule' ", onMain('schedule', '100')), false)
+  assert.throws(() => evaluate(" contains(github.event_name, 'push') ", onMain('push', '100')), /does not read/)
   assert.throws(() => evaluate(" !cancelled() ", onMain('push', '100')), /does not read/)
   assert.throws(() => evaluate(" github.ref github.run_id ", onMain('push', '100')), /does not read/)
+})
+
+// The steps of a job: the lines from each `- ` under its `steps:` to the next,
+// without the YAML comments between them.
+function stepsOf(text, job) {
+  const lines = text.split('\n')
+  const starts = lines.flatMap((line, i) => (line === `  ${job}:` ? [i] : []))
+  assert.equal(starts.length, 1, `one ${job}: job`)
+  const rest = lines.slice(starts[0] + 1)
+  const end = rest.findIndex((line) => /^ {0,2}\S/.test(line))
+  const body = rest.slice(0, end === -1 ? rest.length : end)
+  const stepsAt = body.indexOf('    steps:')
+  assert.notEqual(stepsAt, -1, `a steps: key under ${job}:`)
+  const steps = []
+  for (const line of body.slice(stepsAt + 1)) {
+    if (/^ {0,4}\S/.test(line)) break
+    if (/^      - /.test(line)) steps.push([])
+    else if (/^      \S/.test(line) && !/^      #/.test(line)) assert.fail(`a line under steps: that this check does not read: ${line}`)
+    if (/^      #/.test(line)) continue
+    assert.ok(steps.length > 0 || line.trim() === '', `a line before the first step: ${line}`)
+    steps.at(-1)?.push(line)
+  }
+  return steps
+}
+
+// Whether a step runs on an event: its `if:` evaluated, true when it has none.
+function runsOn(step, github) {
+  const conditions = step.flatMap((line) => {
+    const m = /^      (?:- |  )if:\s*(.*?)\s*$/.exec(line)
+    return m ? [m[1]] : []
+  })
+  assert.ok(conditions.length <= 1, `one if: on a step:\n${step.join('\n')}`)
+  if (conditions.length === 0) return true
+  const expression = /^\$\{\{(.*)\}\}$/.exec(conditions[0])?.[1] ?? conditions[0]
+  return Boolean(evaluate(expression, github))
+}
+
+const scanSteps = stepsOf(workflow, 'secret-scan').filter((step) => step.some((line) => /\bgitleaks git\b/.test(line)))
+const scansOn = (event) => scanSteps.filter((step) => runsOn(step, onMain(event, '100'))).length
+
+// The events the workflow is triggered by, and events it is not: some that
+// GitHub has, and a name that is no event, for one that does not exist yet.
+const triggers = ['pull_request', 'push', 'schedule', 'workflow_dispatch']
+const otherEvents = ['merge_group', 'pull_request_target', 'workflow_run', 'workflow_call', 'release', 'issue_comment', 'repository_dispatch', 'an_event_added_later']
+
+test('the secret scan runs one gitleaks step on each event that triggers the security workflow', () => {
+  assert.ok(scanSteps.length > 0, 'the secret-scan job has steps that run gitleaks git')
+  for (const event of triggers) {
+    assert.equal(scansOn(event), 1, event)
+  }
+})
+
+test('the secret scan runs a gitleaks step on an event that no step names', () => {
+  for (const event of otherEvents) {
+    assert.ok(scansOn(event) >= 1, `no step of secret-scan runs gitleaks on ${event}`)
+  }
+})
+
+test('the gitleaks step for an event that no step names reads the full history', () => {
+  for (const event of otherEvents) {
+    for (const step of scanSteps.filter((s) => runsOn(s, onMain(event, '100')))) {
+      const runs = step.filter((line) => /\bgitleaks git\b/.test(line))
+      assert.ok(runs.length > 0 && runs.every((line) => !/--log-opts/.test(line)), `${event}:\n${step.join('\n')}`)
+    }
+  }
+})
+
+test('the step check reads the steps of a job and the if: of each', () => {
+  const text = [
+    'jobs:',
+    '  one:',
+    '    steps:',
+    '      - uses: actions/checkout@v4',
+    '',
+    '      # a comment',
+    '      - name: scan',
+    "        if: github.event_name == 'push'",
+    '        run: gitleaks git .',
+    '      - if: ${{ github.event_name != \'push\' }}',
+    '        run: |',
+    '          gitleaks git .',
+    '  two:',
+    '    steps:',
+    '      - run: gitleaks git .',
+  ].join('\n')
+  const steps = stepsOf(text, 'one')
+  assert.equal(steps.length, 3)
+  assert.deepEqual(steps.map((step) => runsOn(step, onMain('push', '100'))), [true, true, false])
+  assert.deepEqual(steps.map((step) => runsOn(step, onMain('release', '100'))), [true, false, true])
+  assert.equal(stepsOf(text, 'two').length, 1)
 })
