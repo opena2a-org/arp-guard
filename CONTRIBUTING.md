@@ -18,6 +18,7 @@ Run these in order:
 npm ci
 npm run build
 npm run lint
+npm run lint:src
 npm test
 ```
 

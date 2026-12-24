@@ -39,6 +39,7 @@ cd arp-guard
 git status                 # clean, at the commit you intend to tag
 npm ci                     # lockfile valid
 npm run lint               # tsc --noEmit: no errors
+npm run lint:src           # eslint on src: no errors
 npm run build              # tsc: no errors
 npm test                   # 0 failures
 ```
