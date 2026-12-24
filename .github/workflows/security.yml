@@ -139,10 +139,8 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Run eslint security plugin
-        run: |
-          npx eslint@8.57.1 src --ext .ts --no-eslintrc --rule '{"no-eval": "error", "no-implied-eval": "error"}' || true
-        continue-on-error: true
+      - name: Lint src (no code is run from a string)
+        run: npm run lint:src
 
   license-check:
     name: License Compliance
