@@ -64,7 +64,16 @@ jobs:
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: gitleaks git --config .gitleaks.toml --log-opts "--diff-merges=first-parent ${BASE_SHA}..${HEAD_SHA}" -v --redact .
+        run: |
+          # A range with an end that is not in the fetched history holds no
+          # commit to read: fail before gitleaks is given it.
+          for sha in "${BASE_SHA}" "${HEAD_SHA}"; do
+            if ! git cat-file -e "${sha}^{commit}" 2>/dev/null; then
+              echo "::error::Commit '${sha}' is not in the fetched history, so the range ${BASE_SHA}..${HEAD_SHA} cannot be read and no commit of the pull request was scanned."
+              exit 1
+            fi
+          done
+          gitleaks git --config .gitleaks.toml --log-opts "--diff-merges=first-parent ${BASE_SHA}..${HEAD_SHA}" -v --redact .
 
       - name: Run gitleaks (push, every commit the push added)
         if: github.event_name == 'push'
