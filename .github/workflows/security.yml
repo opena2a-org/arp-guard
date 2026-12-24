@@ -41,6 +41,11 @@ jobs:
         with:
           fetch-depth: 0
 
+      # Every scan passes --diff-merges=first-parent in --log-opts: `git log -p`
+      # prints no diff for a merge commit without it, so a value added in the
+      # merge commit itself would not be read. The full-history scans pass the
+      # options gitleaks runs `git log` with when it is given no --log-opts
+      # (--full-history --all --diff-filter=tuxdb), with that one added.
       - name: Install gitleaks
         env:
           GITLEAKS_VERSION: "8.30.1"
@@ -59,7 +64,7 @@ jobs:
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: gitleaks git --config .gitleaks.toml --log-opts "${BASE_SHA}..${HEAD_SHA}" -v --redact .
+        run: gitleaks git --config .gitleaks.toml --log-opts "--diff-merges=first-parent ${BASE_SHA}..${HEAD_SHA}" -v --redact .
 
       - name: Run gitleaks (push, every commit the push added)
         if: github.event_name == 'push'
@@ -68,25 +73,25 @@ jobs:
           AFTER_SHA: ${{ github.sha }}
         run: |
           if git cat-file -e "${BEFORE_SHA}^{commit}" 2>/dev/null; then
-            gitleaks git --config .gitleaks.toml --log-opts "${BEFORE_SHA}..${AFTER_SHA}" -v --redact .
+            gitleaks git --config .gitleaks.toml --log-opts "--diff-merges=first-parent ${BEFORE_SHA}..${AFTER_SHA}" -v --redact .
           else
             # The branch was created by this push (before is all zeros), or a
             # force push left the old head out of the fetched history: there is
             # no range to read, so read every commit.
             echo "Push base ${BEFORE_SHA} is not in the fetched history; scanning full history."
-            gitleaks git --config .gitleaks.toml -v --redact .
+            gitleaks git --config .gitleaks.toml --log-opts "--full-history --all --diff-filter=tuxdb --diff-merges=first-parent" -v --redact .
           fi
 
       - name: Run gitleaks (schedule or manual run, full history)
         if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
-        run: gitleaks git --config .gitleaks.toml -v --redact .
+        run: gitleaks git --config .gitleaks.toml --log-opts "--full-history --all --diff-filter=tuxdb --diff-merges=first-parent" -v --redact .
 
       # An event that none of the three steps above names (one added to `on:`
       # later) does not leave the job green with no scan run: it reads every
       # commit.
       - name: Run gitleaks (any other event, full history)
         if: github.event_name != 'pull_request' && github.event_name != 'push' && github.event_name != 'schedule' && github.event_name != 'workflow_dispatch'
-        run: gitleaks git --config .gitleaks.toml -v --redact .
+        run: gitleaks git --config .gitleaks.toml --log-opts "--full-history --all --diff-filter=tuxdb --diff-merges=first-parent" -v --redact .
 
   dependency-audit:
     name: Dependency Audit
