@@ -26,6 +26,13 @@
  *
  * The data directory is made when `start()` runs (./data-dir), not by the
  * constructor.
+ *
+ * The filesystem monitor reports nothing for the data directory, nor for a
+ * directory the runtime made to hold it (./own-writes), so the logs the
+ * runtime writes there are not events and not a source for cross-monitor
+ * correlation. It leaves nothing out through a symbolic link: a data
+ * directory reached through one at or under the watched directory, wherever
+ * the link leads, leaves the monitor as the engine made it.
  */
 import { AsyncLocalStorage } from 'async_hooks';
 import { randomUUID } from 'crypto';
@@ -33,6 +40,7 @@ import {
   A2AProtocolInterceptor,
   AgentRuntimeProtection as EngineAgentRuntimeProtection,
   FilesystemInterceptor,
+  FilesystemMonitor,
   MCPProtocolInterceptor,
   NetworkInterceptor,
   NetworkMonitor,
@@ -51,6 +59,7 @@ import { AILayerCapture, runAsArpOwnWork } from './ai-capture';
 import { LateDataDirRuntime } from './data-dir';
 import { reportSuspiciousBinaryOncePerPid } from './once-per-pid';
 import { ignoreOwnCalls, ignoreOwnPs, keepInfoProcessEventsOutOfCorrelation, listConnectionsAsOwnCommand } from './own-commands';
+import { ignoreOwnWrites } from './own-writes';
 import { LoopbackProxy } from './proxy';
 
 /** AI-layer protection (prompt, MCP, A2A scanning), with capture settings. */
@@ -154,6 +163,8 @@ export class AgentRuntimeProtection extends LateDataDirRuntime {
         reportSuspiciousBinaryOncePerPid(monitor);
       } else if (monitor instanceof NetworkMonitor) listConnectionsAsOwnCommand(monitor);
       else if (monitor instanceof ProcessInterceptor) ignoreOwnCalls(monitor);
+      // What ARP writes in its data directory is ARP's own as well.
+      else if (monitor instanceof FilesystemMonitor) ignoreOwnWrites(monitor, () => this.ownDirectories());
     }
     keepInfoProcessEventsOutOfCorrelation(this.getEngine());
     this.loopbackProxy = config.proxy ? new LoopbackProxy(this.getEngine(), config.proxy, config.aiLayer) : null;
