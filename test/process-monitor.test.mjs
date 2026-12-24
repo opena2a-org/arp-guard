@@ -38,6 +38,13 @@ const arp = require(dist)
 
 // A row of the file `rows` is a pid, the pid of its parent and, optionally, the
 // command the process runs, `sleep 60` when the row gives none.
+// The pids of the rows are above 4194304, the largest pid Linux gives, and so
+// above macOS's 99998 as well: no stand-in `ps` can have the pid of a row. The
+// monitor leaves the `ps` that lists the processes out of the listing by its
+// pid, so a row with that pid went with it, and the monitor reported the
+// process of the row as ended and then as started again. On a machine that is
+// newly started, as a CI runner is, the pids the tests get pass 4242, which
+// the rows had before.
 // `ps -ax -o pid=,ppid=` prints this process under its parent, then the pid and
 // the parent of each row. `ps ... -p <pid>` prints the details of a pid `rows`
 // holds, and exits 1 for any other, as `ps` does for a process that has ended.
@@ -61,7 +68,7 @@ if (args.includes("-p")) {
 // established` print it. The network monitor takes it at start() as known, so
 // it reports no connection, and on Linux it never reads /proc/net/tcp.
 const STAND_IN_LSOF = `#!/bin/sh
-echo "node 4242 nobody 20u IPv4 0x0 0t0 TCP 192.0.2.1:50000->192.0.2.2:443 (ESTABLISHED)"
+echo "node 5004242 nobody 20u IPv4 0x0 0t0 TCP 192.0.2.1:50000->192.0.2.2:443 (ESTABLISHED)"
 `
 const STAND_IN_SS = `#!/bin/sh
 echo "Recv-Q Send-Q Local Address:Port Peer Address:Port Process"
@@ -111,9 +118,9 @@ test('a running process monitor reports a child process that started or ended, a
   protection.onEvent(print);
   await protection.start();
   await polls(3);
-  rows("4242 " + process.pid + "\\n4243 4242\\n");
+  rows("5004242 " + process.pid + "\\n5004243 5004242\\n");
   await polls(3);
-  rows("4242 " + process.pid + "\\n");
+  rows("5004242 " + process.pid + "\\n");
   await polls(3);
   rows("");
   await polls(3);
@@ -122,10 +129,10 @@ test('a running process monitor reports a child process that started or ended, a
 `)
   assert.ok(psPids.length >= 13, `the monitor listed processes ${psPids.length} times, fewer than start() and twelve polls make`)
   assert.deepEqual(printed, [
-    'process info     New child process: PID 4242 — sleep 60',
-    'process info     New child process: PID 4243 — sleep 60',
-    'process info     Child process terminated: PID 4243',
-    'process info     Child process terminated: PID 4242',
+    'process info     New child process: PID 5004242 — sleep 60',
+    'process info     New child process: PID 5004243 — sleep 60',
+    'process info     Child process terminated: PID 5004243',
+    'process info     Child process terminated: PID 5004242',
   ])
 })
 
@@ -137,19 +144,19 @@ test('a running process monitor reports a suspicious binary once per pid, and no
   const me = process.pid;
   await protection.start();
   await polls(2);
-  rows("4242 " + me + " nc -l 4444\\n4243 " + me + "\\n");
+  rows("5004242 " + me + " nc -l 4444\\n5004243 " + me + "\\n");
   await polls(5);
   console.log("a second process runs a binary on the list");
-  rows("4242 " + me + " nc -l 4444\\n4243 " + me + "\\n4244 4243 /usr/bin/curl -s http://192.0.2.2/\\n");
+  rows("5004242 " + me + " nc -l 4444\\n5004243 " + me + "\\n5004244 5004243 /usr/bin/curl -s http://192.0.2.2/\\n");
   await polls(5);
   console.log("the first replaces itself with another binary on the list");
-  rows("4242 " + me + " wget http://192.0.2.2/\\n4243 " + me + "\\n4244 4243 /usr/bin/curl -s http://192.0.2.2/\\n");
+  rows("5004242 " + me + " wget http://192.0.2.2/\\n5004243 " + me + "\\n5004244 5004243 /usr/bin/curl -s http://192.0.2.2/\\n");
   await polls(5);
   console.log("the first ends");
-  rows("4243 " + me + "\\n4244 4243 /usr/bin/curl -s http://192.0.2.2/\\n");
+  rows("5004243 " + me + "\\n5004244 5004243 /usr/bin/curl -s http://192.0.2.2/\\n");
   await polls(5);
   console.log("another process has its pid");
-  rows("4242 " + me + " wget http://192.0.2.2/\\n4243 " + me + "\\n4244 4243 /usr/bin/curl -s http://192.0.2.2/\\n");
+  rows("5004242 " + me + " wget http://192.0.2.2/\\n5004243 " + me + "\\n5004244 5004243 /usr/bin/curl -s http://192.0.2.2/\\n");
   await polls(5);
   await protection.stop();
   console.log("the monitor starts again");
@@ -161,22 +168,22 @@ test('a running process monitor reports a suspicious binary once per pid, and no
 `)
   assert.ok(psPids.length >= 34, `the monitor listed processes ${psPids.length} times, fewer than two calls of start() and thirty-two polls make`)
   assert.deepEqual(printed, [
-    'process info     New child process: PID 4242 — nc -l 4444',
-    'process info     New child process: PID 4243 — sleep 60',
-    'process high     Suspicious binary executed: nc (PID 4242)',
+    'process info     New child process: PID 5004242 — nc -l 4444',
+    'process info     New child process: PID 5004243 — sleep 60',
+    'process high     Suspicious binary executed: nc (PID 5004242)',
     'a second process runs a binary on the list',
-    'process info     New child process: PID 4244 — /usr/bin/curl -s http://192.0.2.2/',
-    'process high     Suspicious binary executed: curl (PID 4244)',
+    'process info     New child process: PID 5004244 — /usr/bin/curl -s http://192.0.2.2/',
+    'process high     Suspicious binary executed: curl (PID 5004244)',
     'the first replaces itself with another binary on the list',
-    'process high     Suspicious binary executed: wget (PID 4242)',
+    'process high     Suspicious binary executed: wget (PID 5004242)',
     'the first ends',
-    'process info     Child process terminated: PID 4242',
+    'process info     Child process terminated: PID 5004242',
     'another process has its pid',
-    'process info     New child process: PID 4242 — wget http://192.0.2.2/',
-    'process high     Suspicious binary executed: wget (PID 4242)',
+    'process info     New child process: PID 5004242 — wget http://192.0.2.2/',
+    'process high     Suspicious binary executed: wget (PID 5004242)',
     'the monitor starts again',
-    'process high     Suspicious binary executed: wget (PID 4242)',
-    'process high     Suspicious binary executed: curl (PID 4244)',
+    'process high     Suspicious binary executed: wget (PID 5004242)',
+    'process high     Suspicious binary executed: curl (PID 5004244)',
     '6 lines in the event log',
   ])
 })
@@ -194,7 +201,7 @@ require("os").platform = () => ${JSON.stringify(platform)};
   protection.onEvent((e) => { if (e.description.startsWith("New child process")) require("child_process").execSync("node -p 1"); });
   await protection.start();
   await polls(3);
-  rows("4242 " + process.pid + "\\n");
+  rows("5004242 " + process.pid + "\\n");
   await polls(3);
   require("child_process").execSync("node --version");
   require("child_process").spawnSync("node", ["--version"]);
@@ -204,7 +211,7 @@ require("os").platform = () => ${JSON.stringify(platform)};
 `)
     assert.ok(psPids.length >= 10, `the monitor listed processes ${psPids.length} times, fewer than start() and nine polls make`)
     assert.deepEqual(printed, [
-      'process info     New child process: PID 4242 — sleep 60',
+      'process info     New child process: PID 5004242 — sleep 60',
       'process info     Intercepted exec: node -p 1',
       'process info     Intercepted exec: node --version',
       'process info     Intercepted process spawn: node --version',
@@ -224,7 +231,7 @@ function protectionEngine(t) {
   return { engine: protection.getEngine(), events }
 }
 
-const terminated = { source: 'process', category: 'normal', severity: 'info', description: 'Child process terminated: PID 4242', data: { pid: 4242, action: 'terminated' } }
+const terminated = { source: 'process', category: 'normal', severity: 'info', description: 'Child process terminated: PID 5004242', data: { pid: 5004242, action: 'terminated' } }
 const intercepted = { source: 'process', category: 'normal', severity: 'info', description: 'Intercepted exec: node --version', data: { intercepted: true } }
 const connection = { source: 'network', category: 'normal', severity: 'info', description: 'New outbound connection: 192.0.2.2:443', data: {} }
 const fileChange = { source: 'filesystem', category: 'normal', severity: 'info', description: 'File change: notes.txt', data: {} }
@@ -252,7 +259,7 @@ test('an info process event is not named as a source of the correlation that eve
 
 test('a process event above info beside an event of another source still brings a cross-monitor correlation', async (t) => {
   const { engine, events } = protectionEngine(t)
-  const highCpu = { source: 'process', category: 'anomaly', severity: 'medium', description: 'High CPU usage: PID 4242 at 99%', data: { pid: 4242, cpu: 99 } }
+  const highCpu = { source: 'process', category: 'anomaly', severity: 'medium', description: 'High CPU usage: PID 5004242 at 99%', data: { pid: 5004242, cpu: 99 } }
   await engine.emit(highCpu)
   await engine.emit({ ...connection, data: {} })
   assert.deepEqual(events, [
