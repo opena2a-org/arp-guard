@@ -53,6 +53,11 @@ export class LoopbackProxy {
     this.interceptors = [prompt, mcp, a2a].filter((interceptor): interceptor is Interceptor => interceptor !== undefined);
   }
 
+  /** The interceptors the proxy scans with. */
+  interceptorList(): object[] {
+    return [...this.interceptors];
+  }
+
   /** The running proxy, or null. */
   get(): ARPProxy | null {
     return this.proxy;

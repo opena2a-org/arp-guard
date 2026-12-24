@@ -87,6 +87,11 @@ export class LateDataDirRuntime extends EngineAgentRuntimeProtection {
     return { dataDir: this.lateDataDir, madeAbove: this.madeAboveDataDir };
   }
 
+  /** Make the data directory when this instance has not made it yet. */
+  protected ensureDataDir(): void {
+    if (!this.dataDirMade) this.makeDataDir();
+  }
+
   private makeDataDir(): void {
     // The first directory made, or nothing when the data directory was there.
     const first = fs.mkdirSync(this.lateDataDir, { recursive: true });

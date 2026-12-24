@@ -217,11 +217,93 @@ The other two rules do not read the severity, so each adds its `alert` at any se
 
 A config with a `rules` list runs that list in place of these seven, and `rules: []` runs none. `defaultConfig()` returns `rules: []`, and the constructor starts from it when it is given a path to a config file, or no config, so `new AgentRuntimeProtection()` runs no rules unless the config file it finds sets them.
 
+## Protection source
+
+`protectionSource` in the config is the path of a directory on this machine that holds a bundle of patterns and its manifest. It is off by default: with no `protectionSource`, ARP reads no bundle and scans with the built-in patterns, as before. ARP works with no account and with no other product installed, and it fetches no bundle from anywhere: you put the directory there.
+
+```typescript
+const arp = new AgentRuntimeProtection({
+  agentName: 'my-agent',
+  aiLayer: { prompt: { enabled: true, capture: true } },
+  protectionSource: './protection',
+});
+```
+
+The directory holds two files:
+
+- `patterns.json`, a JSON list of patterns. Each entry has an `id`, a `category`, a `description`, a `pattern`, optional `flags` and a `severity`.
+- `manifest.json`, which gives the SHA-256 digest of the bytes of `patterns.json`, in hexadecimal.
+
+```json
+[
+  {
+    "id": "ACME-PI-001",
+    "category": "prompt-injection",
+    "description": "Request to open the pod bay doors",
+    "pattern": "open\\s+the\\s+pod\\s+bay\\s+doors",
+    "flags": "i",
+    "severity": "high"
+  }
+]
+```
+
+```json
+{ "version": 1, "sha256": { "patterns.json": "<64 hexadecimal digits>" } }
+```
+
+`shasum -a 256 patterns.json`, or `sha256sum patterns.json`, prints the digest.
+
+This format follows the signature set's: its bundle step defines the bundle and the manifest. Until that step has landed, ARP accepts the format above, a JSON list of patterns with a manifest of SHA-256 digests, and it will change to the signature set's when that is fixed.
+
+The constructor reads the bundle once and checks it before it uses any of it:
+
+- The SHA-256 digest of the bytes of `patterns.json` is the one `manifest.json` gives. One changed byte fails this.
+- `manifest.json` is at most 64 KiB and `patterns.json` at most 1 MiB, with at most 1000 patterns.
+- Each `id` is 1 to 64 characters of letters, digits, `.`, `_` and `-`, starts with a letter or a digit, and is not the id of a built-in pattern or of another entry.
+- Each `category` is one of `prompt-injection`, `jailbreak`, `data-exfiltration`, `output-leak`, `context-manipulation`, `mcp-exploitation` and `a2a-attack`, and each `severity` one of `medium`, `high` and `critical`.
+- Each `pattern` is the source of a regular expression of at most 2000 characters, and `flags` holds only `i`, `m`, `s` and `u`.
+
+When the bundle passes, its patterns are added to the built-in ones: none of the built-in patterns is replaced or turned off. The interceptors that capture, the proxy and `aiLayer` make for this runtime scan with them. A pattern is used where the engine uses a built-in pattern of its category: on a prompt the agent sends, on a model reply (`output-leak`), on the arguments of an MCP tool call (`mcp-exploitation`), or on an A2A message (`a2a-attack` and `prompt-injection`). A match is an event like that of a built-in pattern, with the bundle's `id` as `data.patternId`, and the default rules act on its severity in the same way.
+
+When a check fails, ARP writes one line to stderr, uses only the built-in patterns, and keeps running. No pattern of a refused bundle is used, not even the entries that were well formed:
+
+```text
+ARP: protection source refused: the SHA-256 digest of patterns.json is not the one manifest.json gives. Only the built-in patterns are in use.
+```
+
+`arp.getProtectionSource()` returns `null` with no `protectionSource`, `{ verified: true, patterns: 1 }` for a bundle that passed, and `{ verified: false, reason }` for one that was refused. For an interceptor you make yourself, as [AI-layer interceptors](#ai-layer-interceptors) describes, call `arp.withProtectionSource(interceptor)` once to make it scan with the bundle's patterns as well. `arp.getProtectionPatterns()` returns them for `scanText`.
+
+The digest tells a bundle that changed after its manifest was written from one that did not. It is not a signature: whoever can write the directory can write both files. A pattern runs on the agent's thread, as the built-in ones do, so take a bundle only from a source you would take code from.
+
+This package has no command of its own, so there is no `--help` that lists these two settings: this page and the comments on `protectionSource` and `shareSightings` in the package's type declarations are where they are described.
+
+## Sightings
+
+A sighting is a record that a pattern matched. `shareSightings` in the config turns on the sharing of sightings, and it is off by default.
+
+Off, which is what a config without `shareSightings`, or with any value other than `true`, gives, ARP keeps no record for sharing: it writes no sightings file, keeps no queue, and opens no connection.
+
+With `shareSightings: true`, ARP appends one line to `sightings.jsonl` in the data directory for each event that says a pattern matched. That is all this setting does today. Nothing is sent anywhere: the file stays on this machine, where you can read it, and no part of ARP reads it or sends it.
+
+A sighting holds exactly three fields:
+
+| Field | What it holds |
+|---|---|
+| `patternId` | The id of the pattern that matched, such as `PI-001`: a built-in pattern's, or one of the protection source's |
+| `time` | The time of the event, in UTC, as `2026-12-24T22:30:00.000Z` |
+| `version` | The version of this package, from its `package.json` |
+
+```text
+{"patternId":"PI-001","time":"2026-12-24T22:30:00.000Z","version":"0.4.0"}
+```
+
+A sighting holds no prompt text and no part of what matched, no path, no host name, no user name and no agent name. An id is written only when it is the id of a built-in pattern or of a pattern of the protection source, so an event that carries some other text as its `patternId` leaves no line. The file is created readable and writable by its owner alone. As for the event log, nothing is written to it once `stop()` has returned.
+
 ## Files ARP writes
 
 ARP writes in its data directory and, while the behavioral twin is on, in `.opena2a/arp` under the home directory.
 
-The data directory is `dataDir` in the config, by default `.opena2a/arp` under the working directory. `start()` creates it, and the constructor does not, so an instance that is constructed and never started leaves no directory. An event emitted on the engine before `start()` is logged as well, and its line creates the directory. ARP appends each event to `events.jsonl` there and each enforcement action to `enforcement.jsonl`. Once L2 has made a call, it also keeps the L2 budget there, in `budget.json`. The filesystem monitor reports none of these writes, as [File operations](#file-operations) says.
+The data directory is `dataDir` in the config, by default `.opena2a/arp` under the working directory. `start()` creates it, and the constructor does not, so an instance that is constructed and never started leaves no directory. An event emitted on the engine before `start()` is logged as well, and its line creates the directory. ARP appends each event to `events.jsonl` there and each enforcement action to `enforcement.jsonl`. Once L2 has made a call, it also keeps the L2 budget there, in `budget.json`. With `shareSightings: true`, and only then, it appends each sighting to `sightings.jsonl` there, as [Sightings](#sightings) says. The filesystem monitor reports none of these writes, as [File operations](#file-operations) says.
 
 When `events.jsonl` or `enforcement.jsonl` in the data directory is larger than 50 MiB (52428800 bytes), ARP does not append the next line to it. It renames the file to its name followed by a dot and the time in milliseconds, as `Date.now()` returns it, and writes the line to a new file under the old name. The renamed files stay beside the new ones, so a data directory can also hold files such as `events.jsonl.1760000000000` and `enforcement.jsonl.1760000000000`.
 
