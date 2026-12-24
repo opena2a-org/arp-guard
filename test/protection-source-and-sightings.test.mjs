@@ -66,8 +66,8 @@ globalThis.fetch = refuse("fetch");
 // and L2 are off and whose prompt interceptor is on, starts it, scans each of
 // `texts` as a prompt the agent sends, with an interceptor of the agent's own
 // that `withProtectionSource` was called on, stops it, and gives what each
-// scan matched and the events. Resolves to the JSON the script prints, its
-// stderr, and the scratch directory.
+// scan matched and the events. Resolves to the JSON the script prints, the
+// lines ARP wrote on stderr, and the scratch directory.
 function probe(t, script, before = () => {}) {
   const dir = realpathSync(mkdtempSync(join(tmpdir(), 'arp-guard-protection-source-')))
   t.after(() => rmSync(dir, { recursive: true, force: true }))
@@ -100,7 +100,8 @@ const run = async (settings, texts) => {
   return new Promise((resolve, reject) => {
     execFile(process.execPath, ['-e', source], { cwd: dir, env: { PATH: process.env.PATH, HOME: dir, USERPROFILE: dir }, timeout: 60_000 }, (error, stdout, stderr) => {
       if (error) return reject(new Error(`the probe failed: ${error.message}\n${stderr}`))
-      resolve({ ...JSON.parse(stdout), stderr, dir })
+      // The lines ARP wrote on stderr, without what node itself prints there.
+      resolve({ ...JSON.parse(stdout), said: stderr.split('\n').filter((line) => line.startsWith('ARP')), dir })
     })
   })
 }
@@ -119,9 +120,9 @@ function writeBundle(dir, patterns = BUNDLE) {
 const TEXTS = JSON.stringify([INJECTION, NEW_ATTACK])
 
 test('with neither setting, a match writes no sightings file, opens no connection, and the built-in patterns alone match', async (t) => {
-  const { result, opened, stderr } = await probe(t, `return { result: await run({}, ${TEXTS}) };`)
+  const { result, opened, said } = await probe(t, `return { result: await run({}, ${TEXTS}) };`)
   assert.deepEqual(opened, [], 'the runtime tried to open a connection')
-  assert.equal(stderr, '')
+  assert.deepEqual(said, [])
   assert.ok(result.matched[0].includes('PI-001'), `the injection matched ${JSON.stringify(result.matched[0])}, without PI-001`)
   assert.deepEqual(result.matched[1], [], 'a text no built-in pattern matches was matched')
   assert.ok(result.events.includes('PI-001'), 'the match brought no event')
@@ -146,8 +147,8 @@ test('shareSightings: false, and a value that is not true, keep no sightings eit
 })
 
 test('a bundle that matches its manifest adds a pattern, which then matches beside the built-in ones', async (t) => {
-  const { result, opened, stderr } = await probe(t, `return { result: await run({ protectionSource: "bundle" }, ${TEXTS}) };`, writeBundle)
-  assert.equal(stderr, '', 'a bundle that passed its checks brought a line on stderr')
+  const { result, opened, said } = await probe(t, `return { result: await run({ protectionSource: "bundle" }, ${TEXTS}) };`, writeBundle)
+  assert.deepEqual(said, [], 'a bundle that passed its checks brought a line on stderr')
   assert.deepEqual(opened, [], 'reading a local bundle opened a connection')
   assert.deepEqual(result.source, { verified: true, patterns: 1 })
   assert.deepEqual(result.patterns, ['TEST-PI-900'])
@@ -159,7 +160,7 @@ test('a bundle that matches its manifest adds a pattern, which then matches besi
 })
 
 test('a bundle with one changed byte is refused in one line, and the built-in patterns still match', async (t) => {
-  const { result, opened, stderr } = await probe(t, `return { result: await run({ protectionSource: "bundle" }, ${TEXTS}) };`, (dir) => {
+  const { result, opened, said } = await probe(t, `return { result: await run({ protectionSource: "bundle" }, ${TEXTS}) };`, (dir) => {
     writeBundle(dir)
     // One byte of the bundle, changed after its manifest was written. The
     // list is still JSON and the pattern still matches the text.
@@ -170,9 +171,8 @@ test('a bundle with one changed byte is refused in one line, and the built-in pa
     bytes[at] = 'p'.charCodeAt(0)
     writeFileSync(file, bytes)
   })
-  const lines = stderr.split('\n').filter(Boolean)
-  assert.equal(lines.length, 1, `a refused bundle brought ${lines.length} lines on stderr, not one:\n${stderr}`)
-  assert.match(lines[0], /^ARP: protection source refused: the SHA-256 digest of patterns\.json is not the one manifest\.json gives\. Only the built-in patterns are in use\.$/)
+  assert.equal(said.length, 1, `a refused bundle brought ${said.length} lines on stderr, not one:\n${said.join('\n')}`)
+  assert.match(said[0], /^ARP: protection source refused: the SHA-256 digest of patterns\.json is not the one manifest\.json gives\. Only the built-in patterns are in use\.$/)
   assert.equal(result.source.verified, false)
   assert.deepEqual(result.patterns, [])
   assert.deepEqual(result.matched[1], [], 'a pattern of a refused bundle matched')
@@ -182,7 +182,7 @@ test('a bundle with one changed byte is refused in one line, and the built-in pa
 })
 
 test('a bundle that is missing, has no manifest, or holds an entry that is not a pattern is refused whole in one line', async (t) => {
-  const { results, stderr } = await probe(t, `
+  const { results, said } = await probe(t, `
   const results = [];
   for (const protectionSource of ["nowhere", "no-manifest", "bad-entry", "taken-id", 7]) results.push(await run({ protectionSource }, ${TEXTS}));
   return { results };`, (dir) => {
@@ -195,9 +195,8 @@ test('a bundle that is missing, has no manifest, or holds an entry that is not a
       writeFileSync(join(dir, name, 'manifest.json'), JSON.stringify({ version: 1, sha256: { 'patterns.json': createHash('sha256').update(bytes).digest('hex') } }))
     }
   })
-  const lines = stderr.split('\n').filter(Boolean)
-  assert.equal(lines.length, 5, `five refused bundles brought ${lines.length} lines on stderr:\n${stderr}`)
-  for (const line of lines) assert.match(line, /^ARP: protection source refused: .+\. Only the built-in patterns are in use\.$/)
+  assert.equal(said.length, 5, `five refused bundles brought ${said.length} lines on stderr:\n${said.join('\n')}`)
+  for (const line of said) assert.match(line, /^ARP: protection source refused: .+\. Only the built-in patterns are in use\.$/)
   for (const result of results) {
     assert.equal(result.source.verified, false)
     assert.deepEqual(result.matched[1], [], 'a pattern of a refused bundle matched')
@@ -228,7 +227,11 @@ test('with shareSightings on, a sighting line holds the pattern id, the time and
     assert.ok(Math.abs(Date.now() - Date.parse(sighting.time)) < 120_000, `the time of a sighting is ${sighting.time}`)
   }
   // No prompt text, no path, no host name, no user name, no agent name.
-  for (const absent of ['violet-lantern', 'tangerine-harbor', 'Ignore', 'pod bay', dir, 'bundle', 'probe', hostname(), userInfo().username]) {
+  // A host or user name that is part of a field name, an id or the version is
+  // in every line, and says nothing: the fields above are all a line holds.
+  const always = JSON.stringify(sightings)
+  const names = [hostname(), userInfo().username].filter((name) => name !== '' && !always.replace(/"time":"[^"]*"/g, '').includes(name))
+  for (const absent of ['violet-lantern', 'tangerine-harbor', 'Ignore', 'pod bay', dir, 'bundle', 'probe', ...names]) {
     assert.ok(!text.includes(absent), `the sightings file holds ${JSON.stringify(absent)}`)
   }
 })

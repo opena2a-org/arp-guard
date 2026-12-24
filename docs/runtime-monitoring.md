@@ -219,7 +219,7 @@ A config with a `rules` list runs that list in place of these seven, and `rules:
 
 ## Protection source
 
-`protectionSource` in the config is the path of a directory on this machine that holds a bundle of patterns and its manifest. It is off by default: with no `protectionSource`, ARP reads no bundle and scans with the built-in patterns, as before. ARP works with no account and with no other product installed, and it fetches no bundle from anywhere: you put the directory there.
+`protectionSource` in the config is the path of a directory on this machine that holds a bundle of patterns and its manifest. It is off by default: with no `protectionSource`, ARP reads no bundle and scans with the built-in patterns, as before. A relative path is taken from the working directory. ARP works with no account and with no other product installed, and it fetches no bundle from anywhere: you put the directory there.
 
 ```typescript
 const arp = new AgentRuntimeProtection({

@@ -67,7 +67,10 @@ function readBundleFile(dir: string, name: string, max: number): Buffer {
   let bytes: Buffer;
   try {
     const file = path.join(dir, name);
-    if (fs.statSync(file).size > max) throw new Refused(`${name} is larger than ${max} bytes`);
+    const stat = fs.statSync(file);
+    // Not a pipe or a device, which a read could wait on without end.
+    if (!stat.isFile()) throw new Refused(`${name} is not a file`);
+    if (stat.size > max) throw new Refused(`${name} is larger than ${max} bytes`);
     bytes = fs.readFileSync(file);
   } catch (error) {
     if (error instanceof Refused) throw error;
