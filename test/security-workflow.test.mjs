@@ -204,7 +204,8 @@ test('the gitleaks step for an event that no step names reads the full history',
   for (const event of otherEvents) {
     for (const step of scanSteps.filter((s) => runsOn(s, onMain(event, '100')))) {
       const runs = step.filter((line) => /\bgitleaks git\b/.test(line))
-      assert.ok(runs.length > 0 && runs.every((line) => !/--log-opts/.test(line)), `${event}:\n${step.join('\n')}`)
+      // Full history: no range of commits, and --all when --log-opts is passed.
+      assert.ok(runs.length > 0 && runs.every((line) => !/\.\./.test(line) && (!/--log-opts/.test(line) || /--log-opts "[^"]*--all\b/.test(line))), `${event}:\n${step.join('\n')}`)
     }
   }
 })
