@@ -228,6 +228,11 @@ export class AILayerCapture {
       .filter((rule): rule is HostRule => rule !== null);
   }
 
+  /** The interceptors capture made, which it passes what it captures to. */
+  interceptorList(): object[] {
+    return [this.prompt, this.mcp, this.a2a].filter((interceptor): interceptor is NonNullable<typeof interceptor> => interceptor !== null);
+  }
+
   /** True when the config turns capture on for prompts, MCP or A2A. */
   isConfigured(): boolean {
     return Boolean(this.prompt || this.mcp || this.a2a);

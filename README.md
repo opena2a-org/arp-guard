@@ -196,6 +196,8 @@ The other sets in `PATTERN_SETS` are `mcpPatterns` for MCP tool-call arguments, 
 
 The AI-layer scanner matches text against 20 regular expressions in 7 categories: prompt injection, jailbreak, data exfiltration, output leak, context manipulation, MCP exploitation and A2A attack.
 
+Two settings in the config are off by default, and ARP works with no account and no other product installed. `protectionSource` is the path of a local directory that holds a bundle of patterns and its manifest: ARP checks the bundle against the SHA-256 digest in the manifest, adds its patterns to the built-in ones when it passes, and when it fails says so in one line and runs with the built-in patterns alone. `shareSightings: true` turns on the sharing of sightings, which today only appends a line to `sightings.jsonl` in the data directory for each pattern that matched, with three fields: the pattern id, the time and this package's version. Nothing is sent anywhere. [Protection source](https://github.com/opena2a-org/arp-guard/blob/main/docs/runtime-monitoring.md#protection-source) and [Sightings](https://github.com/opena2a-org/arp-guard/blob/main/docs/runtime-monitoring.md#sightings) give the formats.
+
 How many entries of an attack corpus the input set and the two interceptors detect, and the command that measures it, is in [docs/how-it-works.md](https://github.com/opena2a-org/arp-guard/blob/main/docs/how-it-works.md#ai-layer-patterns).
 
 ## Engine version
@@ -207,7 +209,7 @@ This package's own version is in its `package.json`, which `require('arp-guard/p
 ## Documentation
 
 - [Install](https://github.com/opena2a-org/arp-guard/blob/main/docs/install.md): what the release on npm delivers, how it differs from `main`, and the rename from `arp-guard`
-- [Runtime monitoring](https://github.com/opena2a-org/arp-guard/blob/main/docs/runtime-monitoring.md): AI-layer capture, the MCP and A2A interceptors, file operations, process spawns, the default rules, and the files ARP writes
+- [Runtime monitoring](https://github.com/opena2a-org/arp-guard/blob/main/docs/runtime-monitoring.md): AI-layer capture, the MCP and A2A interceptors, file operations, process spawns, the default rules, the protection source, sightings, and the files ARP writes
 - [How it works](https://github.com/opena2a-org/arp-guard/blob/main/docs/how-it-works.md): when the intelligence stack sends an event to L2, its defaults, and where the engine lives
 - [Benchmark](https://github.com/opena2a-org/arp-guard/blob/main/docs/benchmark.md): OASB, and how to read its results as coverage of this package
 - [Status](STATUS.md) and [Changelog](CHANGELOG.md)

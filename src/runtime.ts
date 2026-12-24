@@ -33,11 +33,21 @@
  * correlation. It leaves nothing out through a symbolic link: a data
  * directory reached through one at or under the watched directory, wherever
  * the link leads, leaves the monitor as the engine made it.
+ *
+ * Two settings are off unless the config sets them. `protectionSource` names
+ * a local bundle of patterns (./protection-source): the constructor checks it
+ * against its manifest and, when it passes, every prompt, MCP and A2A
+ * interceptor of this runtime scans with its patterns as well as the built-in
+ * ones. A bundle that fails is refused in one line on stderr, and the runtime
+ * goes on with the built-in patterns alone. `shareSightings: true` appends a
+ * line to `sightings.jsonl` in the data directory for each pattern that
+ * matched (./sightings), and sends nothing anywhere.
  */
 import { AsyncLocalStorage } from 'async_hooks';
 import { randomUUID } from 'crypto';
 import {
   A2AProtocolInterceptor,
+  ALL_PATTERNS,
   AgentRuntimeProtection as EngineAgentRuntimeProtection,
   FilesystemInterceptor,
   FilesystemMonitor,
@@ -54,13 +64,16 @@ import {
   type EventEngine,
   type Monitor,
   type ProxyConfig,
+  type ThreatPattern,
 } from '@opena2a/aim-sdk/arp';
 import { AILayerCapture, runAsArpOwnWork } from './ai-capture';
 import { LateDataDirRuntime } from './data-dir';
 import { reportSuspiciousBinaryOncePerPid } from './once-per-pid';
 import { ignoreOwnCalls, ignoreOwnPs, keepInfoProcessEventsOutOfCorrelation, listConnectionsAsOwnCommand } from './own-commands';
 import { ignoreOwnWrites } from './own-writes';
+import { loadProtectionSource, scanWithPatternsToo, type ProtectionSource } from './protection-source';
 import { LoopbackProxy } from './proxy';
+import { SightingsFile } from './sightings';
 
 /** AI-layer protection (prompt, MCP, A2A scanning), with capture settings. */
 export interface AILayerConfig extends EngineAILayerConfig {
@@ -92,6 +105,23 @@ export interface ARPConfig extends EngineARPConfig {
    * scans what passes through it with the interceptors `aiLayer` enables.
    */
   proxy?: ProxyConfig;
+  /**
+   * The protection source: the path of a directory on this machine that holds
+   * a bundle of patterns, `patterns.json`, and its manifest, `manifest.json`
+   * (default: none). The constructor checks the bundle against the SHA-256
+   * digest in the manifest. A bundle that passes adds its patterns to the
+   * built-in ones; one that fails is refused in one line on stderr, and the
+   * runtime runs with the built-in patterns alone. Nothing is fetched.
+   */
+  protectionSource?: string;
+  /**
+   * Sharing of sightings (default: false, off). Off, the runtime keeps no
+   * record for sharing and opens no connection for it. `true` appends one
+   * line to `sightings.jsonl` in the data directory for each pattern that
+   * matched, with three fields: `patternId`, `time` and `version`. Nothing is
+   * sent anywhere.
+   */
+  shareSightings?: boolean;
 }
 
 type EngineStatus = ReturnType<EngineAgentRuntimeProtection['getStatus']>;
@@ -146,6 +176,8 @@ export class AgentRuntimeProtection extends LateDataDirRuntime {
   private stopping: Promise<void> | null = null;
   /** True from the end of a stop to the next `start()`: nothing is written to the data directory. */
   private stopped = false;
+  /** What the check of the bundle `protectionSource` names gave, or null when the config names none. */
+  private readonly protectionSource: ProtectionSource | null;
 
   constructor(configOrPath?: ARPConfig | string) {
     // Resolved here as the engine resolves it, so capture reads the same config.
@@ -168,6 +200,68 @@ export class AgentRuntimeProtection extends LateDataDirRuntime {
     }
     keepInfoProcessEventsOutOfCorrelation(this.getEngine());
     this.loopbackProxy = config.proxy ? new LoopbackProxy(this.getEngine(), config.proxy, config.aiLayer) : null;
+    // Both off unless the config sets them.
+    this.protectionSource = config.protectionSource == null ? null : loadProtectionSource(config.protectionSource);
+    if (this.protectionSource) this.useProtectionSource(this.protectionSource);
+    if (config.shareSightings === true) this.keepSightings();
+  }
+
+  /** Adds the patterns of a bundle that passed its checks, or says in one line that it was refused. */
+  private useProtectionSource(source: ProtectionSource): void {
+    if ('refused' in source) {
+      process.stderr.write(`ARP: protection source refused: ${source.refused}. Only the built-in patterns are in use.\n`);
+      return;
+    }
+    const interceptors: object[] = this.engineMonitors().filter(
+      (monitor) => monitor instanceof PromptInterceptor || monitor instanceof MCPProtocolInterceptor || monitor instanceof A2AProtocolInterceptor,
+    );
+    interceptors.push(...this.aiCapture.interceptorList(), ...(this.loopbackProxy?.interceptorList() ?? []));
+    for (const interceptor of interceptors) scanWithPatternsToo(interceptor, source.patterns);
+  }
+
+  /**
+   * Appends a line to the sightings file for each event that says a pattern
+   * matched. The engine calls the handler from `emit`, which reaches no
+   * handler once a stop has ended, so no line is written then.
+   */
+  private keepSightings(): void {
+    const ids = new Set(ALL_PATTERNS.map((pattern) => pattern.id));
+    if (this.protectionSource && 'patterns' in this.protectionSource) for (const pattern of this.protectionSource.patterns) ids.add(pattern.id);
+    const sightings = new SightingsFile(ids, this.ownDirectories().dataDir, () => this.ensureDataDir());
+    this.getEngine().onEvent((event) => {
+      if (!this.stopped) sightings.record(event);
+    });
+  }
+
+  /**
+   * The patterns the protection source added, for `scanText`: none when the
+   * config names no bundle, or when its bundle was refused.
+   */
+  getProtectionPatterns(): ThreatPattern[] {
+    const source = this.protectionSource;
+    return source && 'patterns' in source ? [...source.patterns] : [];
+  }
+
+  /**
+   * Makes `interceptor`, a prompt, MCP or A2A interceptor the agent made
+   * itself, scan with the patterns of the protection source as well as the
+   * built-in ones, and returns it. Call it once for an interceptor. With no
+   * bundle, or a refused one, the interceptor is left as it is.
+   */
+  withProtectionSource<T extends object>(interceptor: T): T {
+    scanWithPatternsToo(interceptor, this.getProtectionPatterns());
+    return interceptor;
+  }
+
+  /**
+   * The protection source in use: `null` when the config names none, else
+   * whether its bundle passed its checks, with the number of patterns it
+   * added, or the reason it was refused.
+   */
+  getProtectionSource(): { verified: true; patterns: number } | { verified: false; reason: string } | null {
+    const source = this.protectionSource;
+    if (!source) return null;
+    return 'refused' in source ? { verified: false, reason: source.refused } : { verified: true, patterns: source.patterns.length };
   }
 
   /** Make the data directory, start all monitors, then the proxy when the config sets one, then AI-layer capture */
