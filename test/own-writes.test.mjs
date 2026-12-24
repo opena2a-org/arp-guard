@@ -26,7 +26,7 @@ import assert from 'node:assert/strict'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { basename, join } from 'node:path'
 
 const require = createRequire(import.meta.url)
 const { AgentRuntimeProtection, FilesystemMonitor } = require('../dist/index.js')
@@ -261,6 +261,13 @@ test('through fs.watch, the logs the runtime writes are not reported and a file 
 //
 // Each case makes its links under the watched directory, starts the runtime,
 // and reports changes in the tree the link leads to.
+// What is reported when a link leads back to the watched directory, so that the
+// runtime writes in `arp` just under it: every change there, and one beside it.
+const BACK_TO_WATCHED = {
+  changes: [['arp'], ['arp', 'events.jsonl'], ['arp', 'notes.txt'], ['arp', '.env'], ['agent-file.txt']],
+  reported: ['info arp', `info ${join('arp', 'events.jsonl')}`, `info ${join('arp', 'notes.txt')}`, `high ${join('arp', '.env')}`, 'info agent-file.txt'],
+}
+
 const LINKED = [
   {
     name: 'the data directory is a link to the watched directory',
@@ -300,13 +307,94 @@ const LINKED = [
     changes: [['other', 'state', 'arp', 'notes.txt'], ['other', 'state', 'arp', '.env']],
     reported: [`info ${join('other', 'state', 'arp', 'notes.txt')}`, `high ${join('other', 'state', 'arp', '.env')}`],
   },
+  // A link that leads back to the watched directory. The directory the runtime
+  // then writes in is a real one, just under the watched directory, and it is
+  // not the one the config names: before, the monitor left that tree out, so
+  // with `.opena2a` a link to `.` it reported nothing under `arp`, a `high`
+  // `arp/.env` included.
+  {
+    name: 'a directory between the two is a link to the watched directory itself',
+    link: (watched) => symlinkSync('.', join(watched, 'state'), 'dir'),
+    changes: BACK_TO_WATCHED.changes,
+    reported: BACK_TO_WATCHED.reported,
+  },
+  {
+    name: 'the data directory has its default names and `.opena2a` is a link to the watched directory',
+    link: (watched) => symlinkSync('.', join(watched, '.opena2a'), 'dir'),
+    dataDir: ['.opena2a', 'arp'],
+    changes: BACK_TO_WATCHED.changes,
+    reported: BACK_TO_WATCHED.reported,
+  },
+  {
+    name: 'a directory between the two is a link to the watched directory by its absolute path',
+    link: (watched) => symlinkSync(watched, join(watched, 'state'), 'dir'),
+    changes: BACK_TO_WATCHED.changes,
+    reported: BACK_TO_WATCHED.reported,
+  },
+  {
+    name: 'a directory between the two is a link to the watched directory by its real path',
+    link: (watched) => symlinkSync(realpathSync(watched), join(watched, 'state'), 'dir'),
+    changes: BACK_TO_WATCHED.changes,
+    reported: BACK_TO_WATCHED.reported,
+  },
+  {
+    name: 'a directory between the two is a link to a link to the watched directory',
+    link: (watched) => {
+      symlinkSync('.', join(watched, 'hop'), 'dir')
+      symlinkSync('hop', join(watched, 'state'), 'dir')
+    },
+    changes: BACK_TO_WATCHED.changes,
+    reported: BACK_TO_WATCHED.reported,
+  },
+  {
+    name: 'a directory between the two is a link out of the watched directory and back to it',
+    link: (watched) => symlinkSync(join('..', basename(watched)), join(watched, 'state'), 'dir'),
+    changes: BACK_TO_WATCHED.changes,
+    reported: BACK_TO_WATCHED.reported,
+  },
+  {
+    name: 'the config names the data directory twice through a link to the watched directory',
+    link: (watched) => symlinkSync('.', join(watched, 'state'), 'dir'),
+    dataDir: ['state', 'state', 'arp'],
+    changes: BACK_TO_WATCHED.changes,
+    reported: BACK_TO_WATCHED.reported,
+  },
+  {
+    name: 'a link deeper than the first directory leads back to the watched directory',
+    link: (watched) => {
+      mkdirSync(join(watched, 'state'))
+      symlinkSync('..', join(watched, 'state', 'back'), 'dir')
+    },
+    dataDir: ['state', 'back', 'arp'],
+    changes: BACK_TO_WATCHED.changes,
+    reported: BACK_TO_WATCHED.reported,
+  },
+  {
+    // The names after the link are the names of real directories under the watched one.
+    name: 'a link leads back to the watched directory and the config names directories after it',
+    link: (watched) => {
+      mkdirSync(join(watched, 'sub'))
+      symlinkSync('..', join(watched, 'sub', 'back'), 'dir')
+    },
+    dataDir: ['sub', 'back', 'sub', 'arp'],
+    changes: [['sub', 'arp'], ['sub', 'arp', 'notes.txt'], ['sub', 'arp', '.env']],
+    reported: [`info ${join('sub', 'arp')}`, `info ${join('sub', 'arp', 'notes.txt')}`, `high ${join('sub', 'arp', '.env')}`],
+  },
+  {
+    // `start()` makes `b` and `b/arp` through the link, so it made one directory above the data directory.
+    name: 'start() made a directory to hold the data directory through a link to the watched directory',
+    link: (watched) => symlinkSync('.', join(watched, 'state'), 'dir'),
+    dataDir: ['state', 'b', 'arp'],
+    changes: [['b'], ['b', 'arp'], ['b', 'arp', 'events.jsonl'], ['b', 'arp', '.env']],
+    reported: ['info b', `info ${join('b', 'arp')}`, `info ${join('b', 'arp', 'events.jsonl')}`, `high ${join('b', 'arp', '.env')}`],
+  },
 ]
 
-for (const { name, link, changes, reported } of LINKED) {
+for (const { name, link, dataDir: named, changes, reported } of LINKED) {
   test(`the filesystem monitor leaves nothing out when ${name}`, async () => {
     await withWatchedDir(async (watched, dataDir) => {
       link(watched)
-      const { arp, events } = protect(watched, dataDir)
+      const { arp, events } = protect(watched, named ? join(watched, ...named) : dataDir)
       await arp.start()
       for (const segments of changes) report(arp, watched, 'rename', ...segments)
       await arp.stop()
@@ -314,6 +402,104 @@ for (const { name, link, changes, reported } of LINKED) {
     })
   })
 }
+
+// The config as a new user leaves it: no `dataDir` and no `watchPaths`, so the
+// data directory is `.opena2a/arp` under the working directory, which is the
+// directory the monitor watches. A repository, or the agent, can leave
+// `.opena2a` there as a link to `.`.
+test('with the default data directory and `.opena2a` a link to the working directory, the filesystem monitor leaves nothing out', async () => {
+  await withWatchedDir(async (watched) => {
+    const before = process.cwd()
+    process.chdir(watched)
+    try {
+      symlinkSync('.', '.opena2a', 'dir')
+      const arp = new AgentRuntimeProtection({
+        agentName: 'my-agent',
+        intelligence: { enabled: false },
+        monitors: { process: { enabled: false }, network: { enabled: false } },
+      })
+      const events = []
+      arp.onEvent((event) => events.push(event))
+      await arp.start()
+      assert.ok(existsSync(join(realpathSync(watched), 'arp')), 'start() did not make the data directory through the link')
+      for (const segments of BACK_TO_WATCHED.changes) report(arp, watched, 'rename', ...segments)
+      await arp.stop()
+      assert.deepEqual(paths(events.filter((event) => event.source === 'filesystem' && typeof event.data.path === 'string')), BACK_TO_WATCHED.reported)
+    } finally {
+      process.chdir(before)
+    }
+  })
+})
+
+// The watched directory is named through a link outside it, which is followed,
+// and a link under the watched directory leads back to it, which is not.
+test('the filesystem monitor leaves nothing out when the watched directory is named through a link and holds a link to itself', async () => {
+  await withWatchedDir(async (watched) => {
+    const outside = mkdtempSync(join(tmpdir(), 'arp-own-writes-outside-'))
+    try {
+      const linked = join(outside, 'project')
+      symlinkSync(watched, linked, 'dir')
+      symlinkSync('.', join(watched, 'state'), 'dir')
+      for (const [watchPath, dataDir] of [
+        [linked, join(linked, 'state', 'arp')],
+        [linked, join(watched, 'state', 'arp')],
+        [watched, join(linked, 'state', 'arp')],
+      ]) {
+        const { arp, events } = protect(watchPath, dataDir)
+        await arp.start()
+        for (const segments of BACK_TO_WATCHED.changes) report(arp, watched, 'rename', ...segments)
+        await arp.stop()
+        assert.deepEqual(paths(events), BACK_TO_WATCHED.reported, `watching ${watchPath} with the data directory ${dataDir}`)
+      }
+    } finally {
+      rmSync(outside, { recursive: true, force: true })
+    }
+  })
+})
+
+// The config names the data directory outside the watched directory, through a
+// link that leads to a directory under the watched one, and a link there leads
+// back to the watched directory.
+test('the filesystem monitor leaves nothing out when a data directory named outside the watched directory reaches it through a link under it', async () => {
+  await withWatchedDir(async (watched) => {
+    const outside = mkdtempSync(join(tmpdir(), 'arp-own-writes-outside-'))
+    try {
+      mkdirSync(join(watched, 'sub'))
+      symlinkSync('..', join(watched, 'sub', 'back'), 'dir')
+      symlinkSync(join(watched, 'sub'), join(outside, 'into'), 'dir')
+      const { arp, events } = protect(watched, join(outside, 'into', 'back', 'arp'))
+      await arp.start()
+      assert.ok(existsSync(join(watched, 'arp')), 'start() did not make the data directory through the links')
+      for (const segments of BACK_TO_WATCHED.changes) report(arp, watched, 'rename', ...segments)
+      await arp.stop()
+      assert.deepEqual(paths(events), BACK_TO_WATCHED.reported)
+    } finally {
+      rmSync(outside, { recursive: true, force: true })
+    }
+  })
+})
+
+// Two watched directories, one under the other, and a link in the lower one
+// that leads to the upper one: the data directory is left out under neither.
+test('the filesystem monitor leaves nothing out under either of two watched directories when a link in one leads to the other', async () => {
+  await withWatchedDir(async (watched) => {
+    mkdirSync(join(watched, 'sub'))
+    symlinkSync('..', join(watched, 'sub', 'up'), 'dir')
+    const arp = new AgentRuntimeProtection({
+      agentName: 'my-agent',
+      dataDir: join(watched, 'sub', 'up', 'arp'),
+      intelligence: { enabled: false },
+      monitors: { process: { enabled: false }, network: { enabled: false }, filesystem: { enabled: true, watchPaths: [watched, join(watched, 'sub')] } },
+    })
+    const events = []
+    arp.onEvent((event) => events.push(event))
+    await arp.start()
+    for (const segments of BACK_TO_WATCHED.changes) report(arp, watched, 'rename', ...segments)
+    report(arp, join(watched, 'sub'), 'rename', 'up', 'arp', '.env')
+    await arp.stop()
+    assert.deepEqual(paths(events), [...BACK_TO_WATCHED.reported, `high ${join('up', 'arp', '.env')}`])
+  })
+})
 
 // The data directory is named outside the watched directory, and a link at
 // that name leads into it.
@@ -326,6 +512,8 @@ test('the filesystem monitor leaves nothing out when a data directory named outs
       symlinkSync(watched, join(outside, 'whole'), 'dir')
       for (const [linked, changes, reported] of [
         ['arp', [['src', 'notes.txt'], ['src', '.env']], [`info ${join('src', 'notes.txt')}`, `high ${join('src', '.env')}`]],
+        // The config names a directory under the link, which is a real one under the watched directory.
+        [join('arp', 'data'), [['src', 'data'], ['src', 'data', 'events.jsonl']], [`info ${join('src', 'data')}`, `info ${join('src', 'data', 'events.jsonl')}`]],
         ['whole', [['agent-file.txt'], ['src', '.env']], ['info agent-file.txt', `high ${join('src', '.env')}`]],
       ]) {
         const { arp, events } = protect(watched, join(outside, linked))
@@ -475,7 +663,9 @@ test('docs/runtime-monitoring.md and the README say that the filesystem monitor 
     'A path beside the data directory, such as `.opena2a/arp-old/notes.txt`, is reported.',
     'A directory that `start()` made to hold the data directory, such as `.opena2a`, is not reported while it is a directory, and its removal is.',
     'The monitor leaves nothing out through a symbolic link.',
-    'When the data directory is a link, or a directory between the watched directory and it is one, the monitor reports every path as it does without a data directory, the logs ARP writes through the link among them: a `.opena2a/arp` that is a link to `..` does not stop the monitor reporting the working directory.',
+    'When the data directory is a link, or a directory between the watched directory and it is one, the monitor reports every path as it does without a data directory, wherever the link leads, the logs ARP writes through the link among them: a `.opena2a/arp` that is a link to `..` does not stop the monitor reporting the working directory, and with `.opena2a` a link to `.`, where ARP writes its logs in `arp` under the working directory, the monitor reports `arp/events.jsonl` and every other path under `arp`.',
+    'A link outside the watched directory through which the config names the watched directory, such as the one the temp directory of macOS is reached through, changes nothing.',
+    'A data directory that the config names through a link outside the watched directory that leads to a directory under it is not left out.',
     'The same holds when the data directory is the watched directory or holds it.',
     'Once the data directory is removed, or a link is put in its place, while ARP runs, a path under its name is reported again, and so is the removal.',
   ]) {
@@ -487,7 +677,7 @@ test('docs/runtime-monitoring.md and the README say that the filesystem monitor 
     'the README does not say that the monitor leaves the data directory out',
   )
   assert.ok(
-    read('README.md').includes('It leaves nothing out through a symbolic link: when the data directory, or a directory between the watched directory and it, is a link, the monitor reports every path, ARP\'s logs among them.'),
+    read('README.md').includes("It leaves nothing out through a symbolic link: when the data directory, or a directory between the watched directory and it, is a link, wherever the link leads, the monitor reports every path, ARP's logs among them."),
     'the README does not say that the monitor leaves nothing out through a link',
   )
 })
