@@ -9,8 +9,9 @@
  * available here with no change to this file — an earlier frozen name list
  * silently hid 45 of 86 symbols, including both consent functions.
  *
- * Two values are this package's own: `AgentRuntimeProtection` extends the
- * engine's class with AI-layer capture (./runtime), and
+ * Three values are this package's own: `AgentRuntimeProtection` extends the
+ * engine's class with AI-layer capture (./runtime), `scanText` checks its
+ * arguments before it calls the engine's (./scan-text), and
  * `DEFAULT_MODEL_API_HOSTS` lists the model API hosts capture scans when the
  * config names none. The `ARPConfig` and `AILayerConfig` types carry the
  * capture settings.
@@ -24,4 +25,5 @@
 export * from '@opena2a/aim-sdk/arp';
 export { AgentRuntimeProtection } from './runtime';
 export type { AILayerConfig, ARPConfig } from './runtime';
+export { scanText } from './scan-text';
 export { DEFAULT_MODEL_API_HOSTS } from './ai-capture';

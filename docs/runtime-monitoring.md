@@ -219,7 +219,7 @@ A config with a `rules` list runs that list in place of these seven, and `rules:
 
 ARP writes in its data directory and, while the behavioral twin is on, in `.opena2a/arp` under the home directory.
 
-The data directory is `dataDir` in the config, by default `.opena2a/arp` under the working directory, and the constructor creates it, before `start()`. ARP appends each event to `events.jsonl` there and each enforcement action to `enforcement.jsonl`. Once L2 has made a call, it also keeps the L2 budget there, in `budget.json`.
+The data directory is `dataDir` in the config, by default `.opena2a/arp` under the working directory. `start()` creates it, and the constructor does not, so an instance that is constructed and never started leaves no directory. An event emitted on the engine before `start()` is logged as well, and its line creates the directory. ARP appends each event to `events.jsonl` there and each enforcement action to `enforcement.jsonl`. Once L2 has made a call, it also keeps the L2 budget there, in `budget.json`.
 
 When `events.jsonl` or `enforcement.jsonl` in the data directory is larger than 50 MiB (52428800 bytes), ARP does not append the next line to it. It renames the file to its name followed by a dot and the time in milliseconds, as `Date.now()` returns it, and writes the line to a new file under the old name. The renamed files stay beside the new ones, so a data directory can also hold files such as `events.jsonl.1760000000000` and `enforcement.jsonl.1760000000000`.
 
