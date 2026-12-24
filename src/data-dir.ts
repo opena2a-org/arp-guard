@@ -20,6 +20,7 @@
 import fs = require('fs');
 import path = require('path');
 import { AgentRuntimeProtection as EngineAgentRuntimeProtection, type ARPConfig } from '@opena2a/aim-sdk/arp';
+import type { OwnDirectories } from './own-writes';
 
 type AnyFunction = (this: unknown, ...args: unknown[]) => unknown;
 
@@ -50,6 +51,8 @@ export class LateDataDirRuntime extends EngineAgentRuntimeProtection {
   private readonly lateDataDir: string;
   /** Whether this instance has made the data directory. */
   private dataDirMade: boolean;
+  /** How many directories above the data directory this instance made to hold it. */
+  private madeAboveDataDir: number;
 
   constructor(config: ARPConfig) {
     const dir = dataDirOf(config);
@@ -61,6 +64,7 @@ export class LateDataDirRuntime extends EngineAgentRuntimeProtection {
     }
     this.lateDataDir = dir;
     this.dataDirMade = false;
+    this.madeAboveDataDir = 0;
     // `appendLog` is the one method of the engine's logger that writes.
     const logger = (this as unknown as { logger?: { appendLog?: AnyFunction } }).logger;
     const appendLog = logger?.appendLog;
@@ -78,8 +82,19 @@ export class LateDataDirRuntime extends EngineAgentRuntimeProtection {
     await super.start();
   }
 
+  /** The data directory, and how many directories above it this instance made to hold it. */
+  protected ownDirectories(): OwnDirectories {
+    return { dataDir: this.lateDataDir, madeAbove: this.madeAboveDataDir };
+  }
+
   private makeDataDir(): void {
-    fs.mkdirSync(this.lateDataDir, { recursive: true });
+    // The first directory made, or nothing when the data directory was there.
+    const first = fs.mkdirSync(this.lateDataDir, { recursive: true });
     this.dataDirMade = true;
+    if (typeof first !== 'string') return;
+    const below = path.relative(path.resolve(first), this.lateDataDir);
+    if (below === '..' || below.startsWith('..' + path.sep) || path.isAbsolute(below)) return;
+    const made = below === '' ? 0 : below.split(path.sep).length;
+    this.madeAboveDataDir = Math.max(this.madeAboveDataDir, made);
   }
 }

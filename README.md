@@ -165,6 +165,8 @@ Which calls that interceptor reports, with an example and its output, is in [doc
 
 ARP keeps its event and enforcement logs in `.opena2a/arp` under the working directory by default, and `start()` creates that directory.
 
+The filesystem monitor reports nothing for that directory, so ARP's own log writes are not events.
+
 While the behavioral twin is on, as it is in the first example, it also logs each event after `start()` to `.opena2a/arp/events.jsonl` under your home directory.
 
 A line of that log is a JSON object with the fields `agentId`, `sessionId`, `sequenceNum`, `eventType`, `capability`, `toolName`, `argHash`, `timestampDelta`, `wallClock`, `responseSize`, `responseCode` and `l0Decision`.
