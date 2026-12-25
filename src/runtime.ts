@@ -34,6 +34,11 @@
  * directory reached through one at or under the watched directory, wherever
  * the link leads, leaves the monitor as the engine made it.
  *
+ * The model layer (L2) makes no call unless `intelligence.adapter` names where
+ * it runs. With no adapter, or with `agent-proxy`, which picks a destination
+ * from the keys the environment exports, the runtime allows L2 no call; the
+ * rules, the statistical layer and the behavioral twin run as before.
+ *
  * Two settings are off unless the config sets them. `protectionSource` names
  * a local bundle of patterns (./protection-source): the constructor checks it
  * against its manifest and, when it passes, every prompt, MCP and A2A
@@ -163,6 +168,18 @@ function notSettled(emit: EmitInFlight | undefined): EmitInFlight | undefined {
 /** The two methods of the engine's logger that write to the data directory. */
 type EngineLogWrites = Partial<Record<'logEvent' | 'logEnforcement', (entry: unknown) => void>>;
 
+/**
+ * `config` as it is when `intelligence.adapter` names where L2 runs, else a
+ * copy that allows L2 no call. `agent-proxy`, and no adapter, which the engine
+ * reads as `agent-proxy`, name no destination: the engine picks one from the
+ * environment. `intelligence.enabled` is left alone, as the twin reads it too.
+ */
+function withNoCallUnlessNamed(config: ARPConfig): ARPConfig {
+  const adapter = config.intelligence?.adapter;
+  if (adapter && adapter !== 'agent-proxy') return config;
+  return { ...config, intelligence: { ...config.intelligence, maxCallsPerHour: 0 } };
+}
+
 export class AgentRuntimeProtection extends LateDataDirRuntime {
   private readonly aiCapture: AILayerCapture;
   private readonly loopbackProxy: LoopbackProxy | null;
@@ -181,7 +198,7 @@ export class AgentRuntimeProtection extends LateDataDirRuntime {
 
   constructor(configOrPath?: ARPConfig | string) {
     // Resolved here as the engine resolves it, so capture reads the same config.
-    const config: ARPConfig = typeof configOrPath === 'string' ? loadConfig(configOrPath) : configOrPath ?? loadConfig();
+    const config = withNoCallUnlessNamed(typeof configOrPath === 'string' ? loadConfig(configOrPath) : configOrPath ?? loadConfig());
     super(config);
     this.trackEmits();
     this.writeNothingOnceStopped();
