@@ -97,6 +97,17 @@ With `aiLayer.prompt`, `aiLayer.mcp` or `aiLayer.a2a` set to `{ enabled: true, c
 
 [AI-layer capture](https://github.com/opena2a-org/arp-guard/blob/main/docs/runtime-monitoring.md#ai-layer-capture) says which requests, and which model API hosts, it scans, and why it is off unless `capture: true` is set.
 
+The prompt interceptor scans a request, and its reply, only when the request goes to a model API host. With `aiLayer.prompt.hosts` not set, those hosts are:
+
+| Entry | Hosts |
+| --- | --- |
+| `api.openai.com`, `api.anthropic.com`, `generativelanguage.googleapis.com`, `api.mistral.ai`, `api.cohere.com`, `api.groq.com`, `api.deepseek.com`, `api.x.ai`, `api.together.xyz`, `api.fireworks.ai`, `openrouter.ai` | That host. |
+| `*.openai.azure.com` | Any host under that domain. |
+| `bedrock-runtime.*.amazonaws.com`, `bedrock-runtime-fips.*.amazonaws.com`, `bedrock-runtime.*.api.aws`, `bedrock-runtime-fips.*.api.aws` | The Amazon Bedrock runtime in any one region, such as `bedrock-runtime.us-east-1.amazonaws.com`. |
+| `aiplatform.googleapis.com`, `*-aiplatform.googleapis.com`, `aiplatform.*.rep.googleapis.com` | Google Vertex AI: its global endpoint, a region, such as `us-central1-aiplatform.googleapis.com`, and a multi-region. |
+
+A request to any other host is not scanned as a model request: a gateway, a private endpoint, a local model server or another provider needs its host in `aiLayer.prompt.hosts`, which replaces the list, so name there every host to scan.
+
 With `proxy` in the config, `start()` also starts the engine's HTTP reverse proxy on the loopback address, which scans the requests the agent sends through it, and their replies, with the interceptors `aiLayer` enables; [Proxy](https://github.com/opena2a-org/arp-guard/blob/main/docs/runtime-monitoring.md#proxy) says how.
 
 The interceptors are also scanners the agent can call itself, for traffic capture does not see.
