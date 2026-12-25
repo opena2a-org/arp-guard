@@ -14,16 +14,16 @@ An event qualifies for L2 when it is not classified `normal`, its severity is at
 `intelligence.minSeverityForLlm` (default `medium`), and the budget allows it. L1 does not
 have to flag the event: one a monitor already classified, such as `Suspicious binary
 executed` (violation, high), qualifies from the first event, before L1 has a baseline.
-Default budget: $5/month (`intelligence.budgetUsd`) and 20 calls per hour
-(`intelligence.maxCallsPerHour`). To send fewer events, raise
+With an adapter named, the default budget is $5/month (`intelligence.budgetUsd`) and
+20 calls per hour (`intelligence.maxCallsPerHour`). To send fewer events, raise
 `intelligence.minSeverityForLlm` to `high` or `critical`.
 
-L2 is on by default, and the default adapter picks its destination from the environment:
-`ANTHROPIC_API_KEY` if set, otherwise `OPENAI_API_KEY`, otherwise a local Ollama at
-`localhost:11434`. On a machine that already exports a model key, qualifying events are
-sent to that vendor with the agent context and the event, which for a process event
-includes the command line. Set `intelligence.enabled: false` to run on L0 and L1 alone
-with no outbound calls, or `intelligence.adapter: ollama` to keep inference local.
+L2 is allowed no call unless the config names an `intelligence.adapter` other than the
+default one (`agent-proxy`). With a vendor's adapter (`anthropic` or `openai`) named,
+qualifying events are sent to that vendor with the agent context and the event, which for
+a process event includes the command line. Set `intelligence.enabled: false` to run on L0
+and L1 alone with no outbound calls, or `intelligence.adapter: ollama` to keep inference
+local.
 
 ## Architecture
 

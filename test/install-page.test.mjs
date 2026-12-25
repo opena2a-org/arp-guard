@@ -10,15 +10,13 @@
 // them, and the count its first paragraph gives is the number of items in that
 // list, so an item added or removed without the count fails here.
 //
-// The L2 default, which the section once counted as one of those items, is not
-// a difference: a build of `main` has it too. The section gives it in a
-// paragraph after the list, and an item of the list that gives it fails here.
+// The L2 default is one of those items: with no adapter named in the config,
+// 0.3.0 lets L2 make a call and `main` allows it none. One item of the list names
+// L2, and a sentence that says the default is the same on `main` fails here.
 
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
-import { createRequire } from 'node:module'
-import { tmpdir } from 'node:os'
+import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { root } from './run-as-documented.mjs'
 
@@ -159,19 +157,16 @@ test('the number of differences the section gives is the number of items in its 
   assert.equal(topLevelItems(delivers.prose).length, said, `the section says ${count[1]} ways and lists another number`)
 })
 
-// Run against the build: with no `intelligence` block in the config, the engine
-// `main` pins chooses an adapter, which it does only while L2 is on.
-test('the L2 default, which `main` has as well, is not an item of the list of differences', (t) => {
-  const { AgentRuntimeProtection } = createRequire(import.meta.url)('../dist/index.js')
-  const dataDir = mkdtempSync(join(tmpdir(), 'arp-guard-install-'))
-  t.after(() => rmSync(dataDir, { recursive: true, force: true }))
-  const arp = new AgentRuntimeProtection({ agentName: 'my-agent', dataDir })
-  assert.ok(arp.getIntelligence().adapter, 'a build of `main` leaves L2 off with no `intelligence` block, so the L2 default is a way 0.3.0 differs from it')
+// Whether `sentence` gives the L2 default of 0.3.0 as the one on `main`: it names
+// `main` and says the default is the same, or that L2 is on by default.
+function saysSameOnMain(sentence) {
+  if (!sentence.includes('`main`')) return false
+  return (/\bL2 default\b/.test(sentence) && /\bsame\b/.test(sentence)) || /\bL2 is on by default\b/.test(sentence)
+}
 
+// What a build of `main` does is held by l2-no-call-by-default.test.mjs.
+test('the L2 default is one item of the list of differences, and no sentence says it is the same on `main`', () => {
   const listed = itemTexts(delivers.prose).filter((item) => /\bL2\b/.test(item))
-  assert.deepEqual(listed, [], 'an item of the list gives the L2 default as a way 0.3.0 differs from `main`')
-  const said = sentences(delivers.prose).find(
-    (sentence) => /\bL2 default\b/.test(sentence) && /\bsame\b/.test(sentence) && sentence.includes('`main`'),
-  )
-  assert.ok(said, 'no sentence of the section says that the L2 default is the same on `main`')
+  assert.equal(listed.length, 1, `${listed.length} items of the list name L2, where one is to give the L2 default as a way 0.3.0 differs from \`main\``)
+  assert.deepEqual(sentences(delivers.prose).filter(saysSameOnMain), [], 'a sentence of the section says that the L2 default is the same on `main`')
 })
