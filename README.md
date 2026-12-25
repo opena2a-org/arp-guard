@@ -41,9 +41,9 @@ This README describes `main`, which is not yet published, and `npm install arp-g
 
 [docs/install.md](https://github.com/opena2a-org/arp-guard/blob/main/docs/install.md#what-npm-install-delivers-today) says how that release differs from `main` and what the Quick Start block prints on it.
 
-In that release and on `main`, L2 is on by default and its default adapter picks a destination from the environment: `ANTHROPIC_API_KEY` if set, otherwise `OPENAI_API_KEY`, otherwise a local Ollama at `localhost:11434`.
+In that release, L2 is on by default and its default adapter picks a destination from the environment: `ANTHROPIC_API_KEY` if set, otherwise `OPENAI_API_KEY`, otherwise a local Ollama at `localhost:11434`. On `main`, L2 is allowed no call unless the config names an `intelligence.adapter` other than the default one (`agent-proxy`): otherwise the package sets `intelligence.maxCallsPerHour` to 0, whether or not a key is in the environment.
 
-On a machine that exports one of those keys, qualifying events, including the first 100 characters of a child process command line, are sent to that vendor, authenticated with your own key and billed to your own account.
+In that release on a machine that exports one of those keys, and on `main` only when the config also names that vendor's adapter (`anthropic` or `openai`), qualifying events, including the first 100 characters of a child process command line, are sent to that vendor, authenticated with your own key and billed to your own account.
 
 To stop it, pass `intelligence: { enabled: false }` in the constructor config:
 
