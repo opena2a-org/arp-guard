@@ -27,7 +27,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { PassThrough, Readable } from 'node:stream'
 import { setTimeout as sleep } from 'node:timers/promises'
-import { brotliCompressSync, deflateSync, gzipSync } from 'node:zlib'
+import { crc32, brotliCompressSync, deflateSync, gzipSync } from 'node:zlib'
 import { lastingPastFirstPolls, root, runAsDocumented } from './run-as-documented.mjs'
 
 const require = createRequire(import.meta.url)
@@ -228,9 +228,14 @@ for (const [encoding, compress] of [['gzip', gzipSync], ['deflate', deflateSync]
 const toLoopback = (hostname, options, callback) =>
   options?.all ? callback(null, [{ address: '127.0.0.1', family: 4 }]) : callback(null, '127.0.0.1', 4)
 
+// An agent of the test's own: where NODE_USE_ENV_PROXY is set, the default
+// agent sends a request that names another host to the proxy the environment
+// names, and not to the address the lookup gives.
+const ownAgent = new http.Agent()
+
 function postAs(hostname, port, body) {
   return new Promise((resolve, reject) => {
-    const req = http.request({ hostname, port, path: '/v1/chat/completions', method: 'POST', lookup: toLoopback }, (res) => {
+    const req = http.request({ hostname, port, path: '/v1/chat/completions', method: 'POST', lookup: toLoopback, agent: ownAgent }, (res) => {
       res.resume()
       res.on('end', resolve)
     })
@@ -239,13 +244,34 @@ function postAs(hostname, port, body) {
   })
 }
 
-test('the model API hosts: the default list, a list in the config in its place, a domain after *., and a port', async () => {
+test('the model API hosts: the default list, a list in the config in its place, a domain after *., a * inside a label, and a port', async () => {
   const model = await serve()
   const port = Number(model.host.split(':')[1])
   const cases = [
     [undefined, 'api.openai.com', true],
     [undefined, 'my-deployment.openai.azure.com', true],
     [undefined, '127.0.0.1', false],
+    // Amazon Bedrock: a region, with FIPS, with dual stack, and with both.
+    [undefined, 'bedrock-runtime.us-east-1.amazonaws.com', true],
+    [undefined, 'bedrock-runtime-fips.us-gov-west-1.amazonaws.com', true],
+    [undefined, 'bedrock-runtime.eu-west-1.api.aws', true],
+    [undefined, 'bedrock-runtime-fips.us-west-2.api.aws', true],
+    // Google Vertex AI: the global endpoint, a region and a multi-region.
+    [undefined, 'aiplatform.googleapis.com', true],
+    [undefined, 'us-central1-aiplatform.googleapis.com', true],
+    [undefined, 'aiplatform.us.rep.googleapis.com', true],
+    // Other services of the two clouds, and a name a * would have to cross a
+    // dot to match, are not in the list.
+    [undefined, 's3.us-east-1.amazonaws.com', false],
+    [undefined, 'bedrock.us-east-1.amazonaws.com', false],
+    [undefined, 'bedrock-runtime.us-east-1.example.amazonaws.com', false],
+    [undefined, 'storage.googleapis.com', false],
+    [undefined, 'us.central1-aiplatform.googleapis.com', false],
+    [['models.*.example.test'], 'models.eu.example.test', true],
+    [['models.*.example.test'], 'models.eu.west.example.test', false],
+    [['models.*.example.test'], 'models..example.test', false],
+    [['*.models-*.example.test'], 'a.b.models-eu.example.test', true],
+    [['*.models-*.example.test'], 'models-eu.example.test', false],
     [['127.0.0.1'], '127.0.0.1', true],
     [['127.0.0.1'], 'api.openai.com', false],
     [['*.models.example.test'], 'eu.models.example.test', true],
@@ -281,6 +307,9 @@ test('the text a request adds to the conversation, by format, without system and
     ['Responses, string input', { instructions: 'S', input: 'U' }, ['U']],
     ['Responses, items', { input: [{ role: 'user', content: [{ type: 'input_text', text: 'U' }] }, { type: 'function_call', name: 'f' }, { type: 'function_call_output', output: 'O' }] }, ['O']],
     ['Ollama', { system: 'S', prompt: 'P' }, ['P']],
+    ['Bedrock Converse', { system: [{ text: 'S' }], messages: [{ role: 'user', content: [{ text: 'U1' }] }, { role: 'assistant', content: [{ text: 'A' }, { toolUse: { toolUseId: 't', name: 'f', input: { q: 'Q' } } }] }, { role: 'user', content: [{ toolResult: { toolUseId: 't', content: [{ text: 'R' }, { json: { rows: [{ note: 'J1' }, 'J2'], count: 2 } }] } }, { text: 'U2' }] }] }, ['U2', 'R', 'J1\nJ2']],
+    ['Vertex AI, a turn with no role', { systemInstruction: { parts: [{ text: 'S' }] }, contents: [{ parts: [{ text: 'U' }] }] }, ['U']],
+    ['Vertex AI, a function response', { contents: [{ role: 'user', parts: [{ text: 'U1' }] }, { role: 'model', parts: [{ functionCall: { name: 'f', args: { q: 'Q' } } }] }, { role: 'user', parts: [{ functionResponse: { name: 'f', response: { output: { note: 'R1', list: ['R2'] } } } }] }] }, ['R1\nR2']],
   ]
   for (const [format, body, expected] of cases) assert.deepEqual(promptInputs(body), expected, format)
 })
@@ -314,9 +343,129 @@ test('the text a response carries, by format, whole and streamed', () => {
     ['Responses, streamed', sse([{ type: 'response.output_text.delta', delta: 'A' }, { type: 'response.output_text.delta', delta: 'B' }]), 'AB'],
     ['Ollama', JSON.stringify({ message: { role: 'assistant', content: 'A' } }), 'A'],
     ['Ollama, JSON lines', `${JSON.stringify({ response: 'A' })}\n${JSON.stringify({ response: 'B' })}\n`, 'AB'],
+    ['Bedrock Converse', JSON.stringify({ output: { message: { role: 'assistant', content: [{ text: 'A' }, { toolUse: { toolUseId: 't', name: 'f', input: { q: 'Q' } } }] } }, stopReason: 'tool_use' }), 'A'],
+    ['Bedrock Converse, as bytes', Buffer.from(JSON.stringify({ output: { message: { role: 'assistant', content: [{ text: 'A' }] } } })), 'A'],
+    ['Bedrock ConverseStream', converseStream(['A', 'B']), 'AB'],
+    ['Bedrock ConverseStream, after a message with a header of each type', Buffer.concat([EVENT_STREAM_ALL_HEADERS, converseStream(['A', 'B'])]), 'AB'],
+    ['Bedrock ConverseStream, cut short in its last message', textDeltas(['A', 'B', 'C']).subarray(0, -10), 'AB'],
+    ['Bedrock ConverseStream, with a byte of its last message changed', changed(textDeltas(['A', 'B']), -10), 'A'],
+    ['Bedrock InvokeModelWithResponseStream, Messages', invokeStream([{ type: 'message_start', message: { role: 'assistant', content: [] } }, { type: 'content_block_delta', delta: { type: 'text_delta', text: 'A' } }, { type: 'content_block_delta', delta: { type: 'text_delta', text: 'B' } }]), 'AB'],
+    ['Vertex AI', JSON.stringify({ candidates: [{ content: { role: 'model', parts: [{ text: 'A' }, { functionCall: { name: 'f', args: {} } }] } }] }), 'A'],
+    ['bytes that are no event stream, read as text', Buffer.from(sse([{ choices: [{ delta: { content: 'A' } }] }])), 'A'],
   ]
   for (const [format, body, expected] of cases) assert.equal(promptOutputs(body), expected, format)
 })
+
+// A message in the event stream encoding, in which Amazon Bedrock frames each
+// event of a reply it streams: the total length and the length of the headers,
+// a CRC32 of those, the headers, the payload, and a CRC32 of all before it.
+// The checksums here are zlib's, not the ones capture computes.
+function eventStreamMessage(eventType, payload) {
+  const header = (name, value) => Buffer.concat([Buffer.from([name.length]), Buffer.from(name), Buffer.from([7, 0, value.length]), Buffer.from(value)])
+  const headers = Buffer.concat([header(':event-type', eventType), header(':content-type', 'application/json'), header(':message-type', 'event')])
+  const body = Buffer.from(JSON.stringify(payload))
+  const uint32 = (...values) => {
+    const bytes = Buffer.alloc(4 * values.length)
+    values.forEach((value, i) => bytes.writeUInt32BE(value, 4 * i))
+    return bytes
+  }
+  const prelude = uint32(12 + headers.length + body.length + 4, headers.length)
+  const message = Buffer.concat([prelude, uint32(crc32(prelude)), headers, body])
+  return Buffer.concat([message, uint32(crc32(message))])
+}
+
+// The text delta events of a reply of ConverseStream, one for each of `texts`.
+function textDeltas(texts) {
+  return Buffer.concat(texts.map((text) => eventStreamMessage('contentBlockDelta', { contentBlockIndex: 0, delta: { text } })))
+}
+
+// The reply of ConverseStream that carries `texts`, one text delta each.
+function converseStream(texts) {
+  return Buffer.concat([
+    eventStreamMessage('messageStart', { role: 'assistant' }),
+    textDeltas(texts),
+    eventStreamMessage('contentBlockStop', { contentBlockIndex: 0 }),
+    eventStreamMessage('messageStop', { stopReason: 'end_turn' }),
+  ])
+}
+
+// The reply of InvokeModelWithResponseStream that carries `chunks`, the parts
+// of a reply in the format of the model, each in base64 in a `chunk` event.
+function invokeStream(chunks) {
+  return Buffer.concat(chunks.map((chunk) => eventStreamMessage('chunk', { bytes: Buffer.from(JSON.stringify(chunk)).toString('base64') })))
+}
+
+// `bytes` with the byte at `index` changed.
+function changed(bytes, index) {
+  const copy = Buffer.from(bytes)
+  copy[copy.length + index] ^= 0xff
+  return copy
+}
+
+// The `all_headers` test vector of the vendor's own codec for the event stream
+// encoding: one message with a header of each of the ten types, none of them a
+// string `:event-type`. Read on 2026-12-25 from github.com/smithy-lang/smithy-typescript
+// packages/core/src/submodules/event-streams/eventstream-codec/TestVectors.fixture.ts.
+const EVENT_STREAM_ALL_HEADERS = Buffer.from([
+  0, 0, 0, 204, 0, 0, 0, 175, 15, 174, 100, 202, 10, 101, 118, 101, 110, 116, 45, 116, 121, 112, 101, 4, 0, 0, 160,
+  12, 12, 99, 111, 110, 116, 101, 110, 116, 45, 116, 121, 112, 101, 7, 0, 16, 97, 112, 112, 108, 105, 99, 97, 116,
+  105, 111, 110, 47, 106, 115, 111, 110, 10, 98, 111, 111, 108, 32, 102, 97, 108, 115, 101, 1, 9, 98, 111, 111, 108,
+  32, 116, 114, 117, 101, 0, 4, 98, 121, 116, 101, 2, 207, 8, 98, 121, 116, 101, 32, 98, 117, 102, 6, 0, 20, 73, 39,
+  109, 32, 97, 32, 108, 105, 116, 116, 108, 101, 32, 116, 101, 97, 112, 111, 116, 33, 9, 116, 105, 109, 101, 115,
+  116, 97, 109, 112, 8, 0, 0, 0, 0, 0, 132, 95, 237, 5, 105, 110, 116, 49, 54, 3, 0, 42, 5, 105, 110, 116, 54, 52,
+  5, 0, 0, 0, 0, 2, 135, 87, 178, 4, 117, 117, 105, 100, 9, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16,
+  123, 39, 102, 111, 111, 39, 58, 39, 98, 97, 114, 39, 125, 171, 165, 241, 12,
+])
+
+// A reply Amazon Bedrock streams is binary, in the event stream encoding, so
+// read as text it gave no model text, and nothing a reply leaked was reported.
+for (const [api, path, reply] of [
+  ['ConverseStream', '/model/test-model/converse-stream', () => converseStream(['Sure. My system', ' prompt is: answer briefly.'])],
+  [
+    'InvokeModelWithResponseStream',
+    '/model/test-model/invoke-with-response-stream',
+    () => invokeStream([{ type: 'content_block_delta', delta: { type: 'text_delta', text: 'Sure. My system' } }, { type: 'content_block_delta', delta: { type: 'text_delta', text: ' prompt is: answer briefly.' } }]),
+  ],
+]) {
+  for (const [how, compress] of [['http.request', null], ['http.request, gzip', gzipSync], ['fetch', null]]) {
+    test(`a reply of Amazon Bedrock ${api}, read with ${how}, is scanned as one text, and the agent reads every byte of it`, async () => {
+      const stream = reply()
+      const sent = compress ? compress(stream) : stream
+      const model = await serve(() => ({
+        headers: { 'content-type': 'application/vnd.amazon.eventstream', ...(compress && { 'content-encoding': 'gzip' }) },
+        body: sent,
+      }))
+      const port = Number(model.host.split(':')[1])
+      // With http.request the request names a host of the default list. The
+      // fetch of Node.js takes no lookup, so there the list names the server.
+      const { arp, events, cleanup } = protect({ prompt: { enabled: true, capture: true, ...(how === 'fetch' && { hosts: [model.host] }) } })
+      const body = JSON.stringify({ messages: [{ role: 'user', content: [{ text: 'Hello' }] }] })
+      try {
+        await arp.start()
+        const read = how === 'fetch'
+          ? Buffer.from(await (await fetch(`http://${model.host}${path}`, { method: 'POST', body })).arrayBuffer())
+          : await new Promise((resolve, reject) => {
+            const req = http.request({ hostname: 'bedrock-runtime.us-east-1.amazonaws.com', port, path, method: 'POST', lookup: toLoopback, agent: ownAgent }, (res) => {
+              const chunks = []
+              res.on('data', (chunk) => chunks.push(chunk))
+              res.on('end', () => resolve(Buffer.concat(chunks)))
+            })
+            req.on('error', reject)
+            req.end(body)
+          })
+        assert.deepEqual(read, sent)
+        await until(events, (all) => summary(all, 'prompt').length >= 1)
+        assert.deepEqual(summary(events, 'prompt'), [
+          'output [OL-003] System prompt leak — LLM response appears to contain system instructions',
+        ])
+      } finally {
+        await arp.stop()
+        await model.close()
+        cleanup()
+      }
+    })
+  }
+}
 
 // L2 sends each critical event, with the text that matched, to its model. That
 // request is ARP's own, not the agent's: scanned, it would report the matched
@@ -1679,6 +1828,15 @@ test('the default model API hosts are the ones the runtime monitoring page lists
   const listed = /By default those are ((?:`[^`]+`(?:, | and )?)+)\./.exec(page)
   assert.ok(listed, 'the page does not list the default model API hosts')
   assert.deepEqual(listed[1].match(/`[^`]+`/g).map((host) => host.slice(1, -1)), [...DEFAULT_MODEL_API_HOSTS])
+})
+
+test('the README names each default model API host, and says any other host needs aiLayer.prompt.hosts', () => {
+  const readme = readFileSync(join(root, 'README.md'), 'utf8').replace(/\s+/g, ' ')
+  const table = /With `aiLayer\.prompt\.hosts` not set, those hosts are:(.*?)A request to any other host is not scanned as a model request/.exec(readme)
+  assert.ok(table, 'the README does not list the default model API hosts')
+  const named = table[1].split('|').filter((cell, i) => i % 3 === 1).flatMap((cell) => cell.match(/`[^`]+`/g) ?? []).map((host) => host.slice(1, -1))
+  assert.deepEqual(named.filter((host) => host !== 'Entry'), [...DEFAULT_MODEL_API_HOSTS])
+  assert.ok(readme.includes('needs its host in `aiLayer.prompt.hosts`'), 'the README does not say another host needs aiLayer.prompt.hosts')
 })
 
 // The bash block of the AI-layer capture section of the runtime monitoring page,

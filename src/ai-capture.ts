@@ -47,6 +47,27 @@ import {
  * The model API hosts whose traffic the prompt interceptor sees when
  * `aiLayer.prompt.hosts` is not set. An entry is a host name, `*.` before a
  * domain for any host under it, or either with `:port` for that port alone.
+ * A `*` anywhere else in an entry stands for one or more characters other than
+ * a dot, so it stays inside one label of the name: a region, or the part of a
+ * label before `-aiplatform`.
+ *
+ * Amazon Bedrock: the hosts its runtime's endpoint rules build for a region of
+ * the `aws` and `aws-us-gov` partitions, with and without FIPS and dual stack,
+ * `bedrock-runtime[-fips].{Region}.{dnsSuffix}`, whose suffixes are
+ * `amazonaws.com` and, for dual stack, `api.aws`. Read on 2026-12-25 from the
+ * service's published API model, `smithy.rules#endpointRuleSet` in
+ * github.com/aws/api-models-aws
+ * models/bedrock-runtime/service/2023-09-30/bedrock-runtime-2023-09-30.json,
+ * and the partitions in github.com/aws/aws-sdk-js-v3
+ * packages-internal/util-endpoints/src/lib/aws/partitions.json. The hosts of
+ * the other partitions, and of a private endpoint, are not in the list.
+ *
+ * Google Vertex AI: `aiplatform.googleapis.com`, the name of the service in
+ * github.com/googleapis/googleapis google/cloud/aiplatform/v1/aiplatform_v1.yaml
+ * and its global endpoint, `{location}-aiplatform.googleapis.com` for a
+ * region, and `aiplatform.{location}.rep.googleapis.com` for a multi-region,
+ * as the vendor's own client builds them: github.com/googleapis/js-genai
+ * src/_api_client.ts, read on 2026-12-25.
  */
 export const DEFAULT_MODEL_API_HOSTS: readonly string[] = Object.freeze([
   'api.openai.com',
@@ -61,6 +82,13 @@ export const DEFAULT_MODEL_API_HOSTS: readonly string[] = Object.freeze([
   'api.fireworks.ai',
   'openrouter.ai',
   '*.openai.azure.com',
+  'bedrock-runtime.*.amazonaws.com',
+  'bedrock-runtime-fips.*.amazonaws.com',
+  'bedrock-runtime.*.api.aws',
+  'bedrock-runtime-fips.*.api.aws',
+  'aiplatform.googleapis.com',
+  '*-aiplatform.googleapis.com',
+  'aiplatform.*.rep.googleapis.com',
 ]);
 
 /** Bodies, and stdio lines, larger than this many bytes are not scanned. */
@@ -166,7 +194,9 @@ type Target = { hostname: string; port: string; origin: string; path: string; at
 // scans the request by it, or null: capture does not scan again what the proxy
 // reads of the request.
 type Route = { target: Target; model: boolean; proxied: boolean; proxyScans: string | null };
-type HostRule = { host: string; port: string | null; suffix: boolean };
+// `within` is set for an entry with a `*` other than a leading `*.`: the whole
+// host name is then matched against it.
+type HostRule = { host: string; port: string | null; suffix: boolean; within: RegExp | null };
 type ByteReader = {
   read(): Promise<{ done: boolean; value?: Uint8Array }>;
   cancel(): Promise<void>;
@@ -522,7 +552,7 @@ export class AILayerCapture {
     void readCopy(copy, response.body).then((read) => {
       if (read === null || !this.active) return;
       if ('over' in read) safely(() => this.reportOverLimit(target, true, 'response', read.over, undefined, read.atLeast));
-      else safely(() => this.scanResponse(read.bytes.toString('utf8')));
+      else safely(() => this.scanResponse(read.bytes));
     });
   }
 
@@ -631,9 +661,9 @@ export class AILayerCapture {
               const over = body.over();
               if (over !== null) return self.reportOverLimit(target, true, 'response', over);
               const encoding = res.headers['content-encoding'];
-              const text = decodeBody(body.bytes(), encoding);
-              if (typeof text === 'string') self.scanResponse(text);
-              else if (text === TOO_LARGE) self.reportOverLimit(target, true, 'response', body.size(), encoding);
+              const decoded = decodeBody(body.bytes(), encoding);
+              if (Buffer.isBuffer(decoded)) self.scanResponse(decoded);
+              else if (decoded === TOO_LARGE) self.reportOverLimit(target, true, 'response', body.size(), encoding);
             });
           }
         } else if (event === 'close' || event === 'error') {
@@ -726,9 +756,9 @@ export class AILayerCapture {
     this.scanJsonRpc(body, target.origin, proxyScans);
   }
 
-  private scanResponse(text: string): void {
+  private scanResponse(body: Buffer): void {
     if (!this.prompt) return;
-    const output = promptOutputs(text);
+    const output = promptOutputs(body);
     if (output.trim() !== '' && this.prompt.scanOutput(output).truncated) {
       this.reportTruncated('prompt', 'the output', output.length, { direction: 'output' });
     }
@@ -954,8 +984,11 @@ function whenConnected(socket: unknown, run: () => void): void {
 /**
  * The text of the turns a model request adds to the conversation: the user,
  * tool and function turns after the last assistant turn of `messages` (chat
- * completions, Messages, Ollama), `contents` (Gemini) or `input` (Responses),
- * and `prompt` or a string `input`. System and developer turns are the
+ * completions, Messages, Ollama, Amazon Bedrock Converse), `contents` (Gemini,
+ * Google Vertex AI) or `input` (Responses), and `prompt` or a string `input`.
+ * A turn of `contents` with `parts` and no `role` is a user turn. Of a tool
+ * result in a turn, a `toolResult` of Converse or a `functionResponse` of
+ * Vertex AI, `toolResultTexts` says what is taken. System and developer turns are the
  * application's own and are not taken, nor are the turns before the last
  * assistant turn, so a turn is not scanned again each time the conversation is
  * sent. Assistant turns at the end of a request are a prefill, text the model
@@ -1017,13 +1050,66 @@ function newTurnTexts(turns: unknown[], scannedContent?: ReadonlySet<unknown>): 
   for (const turn of turns.slice(start, end)) {
     if (typeof turn === 'string') {
       texts.push(turn);
-    } else if (isRecord(turn) && ((typeof turn.role === 'string' && INPUT_ROLES.has(turn.role)) || turn.type === 'function_call_output')) {
+    } else if (isRecord(turn) && ((typeof turn.role === 'string' && INPUT_ROLES.has(turn.role)) || turn.type === 'function_call_output' || isTurnWithNoRole(turn))) {
       if (!scannedContent?.has(turn)) collectText(turn.content, texts);
       collectText(turn.parts, texts);
       collectText(turn.output, texts);
+      toolResultTexts(turn.content, texts);
+      toolResultTexts(turn.parts, texts);
     }
   }
   return texts;
+}
+
+// A turn of `contents` on Google Vertex AI with `parts` and no `role`, which
+// is optional there: "Must be either 'user' or 'model'. Useful to set for
+// multi-turn conversations, otherwise can be left blank or unset." Read on
+// 2026-12-25 from `Content` in github.com/googleapis/googleapis
+// google/cloud/aiplatform/v1/content.proto.
+function isTurnWithNoRole(turn: Record<string, unknown>): boolean {
+  return (turn.role === undefined || turn.role === null || turn.role === '') && Array.isArray(turn.parts);
+}
+
+// The tool results the two cloud services carry in the parts of a turn, which
+// `collectText` does not read.
+//
+// Amazon Bedrock Converse: a content block `toolResult`, whose `content` is a
+// list of blocks, each with `text`, a string, or `json`, a JSON document, or a
+// file. Read on 2026-12-25 from `ContentBlock`, `ToolResultBlock` and
+// `ToolResultContentBlock` in the service's published API model,
+// github.com/aws/api-models-aws
+// models/bedrock-runtime/service/2023-09-30/bedrock-runtime-2023-09-30.json.
+//
+// Google Vertex AI: a part `functionResponse`, whose `response` is a JSON
+// object. Read on 2026-12-25 from `Part` in content.proto and
+// `FunctionResponse` in tool.proto, under google/cloud/aiplatform/v1 in
+// github.com/googleapis/googleapis. The JSON names are the proto fields in
+// lower camel case, as the vendor's client writes them.
+//
+// A `text` is taken as it is. Of a `json` or a `response`, the strings it
+// holds are taken as one text, joined with line feeds.
+function toolResultTexts(parts: unknown, texts: string[]): void {
+  if (!Array.isArray(parts)) return;
+  for (const part of parts) {
+    if (!isRecord(part)) continue;
+    if (isRecord(part.toolResult) && Array.isArray(part.toolResult.content)) {
+      for (const block of part.toolResult.content) {
+        if (!isRecord(block)) continue;
+        if (typeof block.text === 'string') texts.push(block.text);
+        if (block.json !== undefined) texts.push(stringsOf(block.json).join('\n'));
+      }
+    }
+    if (isRecord(part.functionResponse)) texts.push(stringsOf(part.functionResponse.response).join('\n'));
+  }
+}
+
+// The strings a JSON value holds, in order, to a fixed depth.
+function stringsOf(value: unknown, strings: string[] = [], depth = 0): string[] {
+  if (depth > 8) return strings;
+  if (typeof value === 'string') strings.push(value);
+  else if (Array.isArray(value)) for (const item of value) stringsOf(item, strings, depth + 1);
+  else if (isRecord(value)) for (const item of Object.values(value)) stringsOf(item, strings, depth + 1);
+  return strings;
 }
 
 function isAssistantTurn(turn: unknown): boolean {
@@ -1033,10 +1119,21 @@ function isAssistantTurn(turn: unknown): boolean {
 /**
  * The text a model response carries, from a JSON body or from a stream of
  * server-sent events or JSON lines: chat completion choices and deltas,
- * Messages content and text deltas, Gemini candidates, Responses output and
- * text deltas, and Ollama messages and responses.
+ * Messages content and text deltas, Gemini and Google Vertex AI candidates,
+ * Responses output and text deltas, Ollama messages and responses, and the
+ * message of an Amazon Bedrock Converse reply. Bytes that are a stream in the
+ * event stream encoding, as Amazon Bedrock streams a reply, are read by
+ * `eventStreamTexts`; other bytes are read as UTF-8 text.
  */
-export function promptOutputs(text: string): string {
+export function promptOutputs(body: string | Buffer): string {
+  let text: string;
+  if (typeof body === 'string') {
+    text = body;
+  } else {
+    const streamed = eventStreamTexts(body);
+    if (streamed !== null) return streamed.join('');
+    text = body.toString('utf8');
+  }
   const whole = parseJson(text);
   if (whole !== undefined) {
     return Array.isArray(whole) ? whole.flatMap(outputTexts).join('') : outputTexts(whole).join('\n');
@@ -1080,7 +1177,124 @@ function outputTexts(body: unknown): string[] {
   if (body.type === 'response.output_text.delta' && typeof body.delta === 'string') texts.push(body.delta);
   if (isRecord(body.message) && body.message.role === 'assistant') collectText(body.message.content, texts);
   if (typeof body.response === 'string') texts.push(body.response);
+  // Amazon Bedrock Converse: `output.message`, whose `content` is a list of
+  // blocks, the text ones as `{ text }`. Read on 2026-12-25 from
+  // `ConverseResponse`, `ConverseOutput`, `Message` and `ContentBlock` in the
+  // service's published API model, github.com/aws/api-models-aws
+  // models/bedrock-runtime/service/2023-09-30/bedrock-runtime-2023-09-30.json.
+  if (isRecord(body.output) && isRecord(body.output.message)) collectText(body.output.message.content, texts);
   return texts;
+}
+
+// The text of a reply Amazon Bedrock streams, or null when `bytes` do not
+// start as a message in the event stream encoding.
+//
+// The encoding, `application/vnd.amazon.eventstream`, read on 2026-12-25 from
+// the Amazon Event Stream Specification, github.com/smithy-lang/smithy
+// docs/source-2.0/aws/amazon-eventstream.rst: a stream is a sequence of
+// messages, each the total length and the length of its headers, as four-byte
+// big-endian integers, a CRC32 of those eight bytes, the headers, the payload,
+// and a CRC32 of all before it. An event has a string header `:event-type`,
+// the name of the member of the stream it is. The CRC32 is the one zlib
+// computes: the checksums of the `all_headers` test vector of the vendor's own
+// codec, github.com/smithy-lang/smithy-typescript
+// packages/core/src/submodules/event-streams/eventstream-codec/TestVectors.fixture.ts,
+// are zlib's, and the tests read that vector.
+//
+// The events, read on the same day from the service's published API model,
+// github.com/aws/api-models-aws
+// models/bedrock-runtime/service/2023-09-30/bedrock-runtime-2023-09-30.json:
+// - `ConverseStream` (`ConverseStreamOutput`): a `contentBlockDelta` event is
+//   `{ contentBlockIndex, delta }`, and a text `delta` is `{ text }`.
+// - `InvokeModelWithResponseStream` (`ResponseStream`): a `chunk` event is
+//   `{ bytes }`, a blob, which the JSON protocol writes in base64. The bytes
+//   are a part of the reply in the format of the model, which the model sets
+//   and that API model does not, so a part is read as a JSON reply or chunk of
+//   the formats `outputTexts` reads, and a part in another format gives no
+//   text.
+//
+// A message that is cut short, as when the agent stops reading, or whose
+// checksum does not match, ends the read: the text of the messages before it
+// is given.
+function eventStreamTexts(bytes: Buffer): string[] | null {
+  const texts: string[] = [];
+  let offset = 0;
+  while (offset < bytes.length) {
+    const message = eventStreamMessage(bytes, offset);
+    if (message === null) return offset === 0 ? null : texts;
+    if (message === 'cut') break;
+    offset += message.length;
+    const event = parseJson(message.payload.toString('utf8'));
+    if (!isRecord(event)) continue;
+    if (message.eventType === 'contentBlockDelta') {
+      if (isRecord(event.delta) && typeof event.delta.text === 'string') texts.push(event.delta.text);
+    } else if (message.eventType === 'chunk' && typeof event.bytes === 'string') {
+      texts.push(...outputTexts(parseJson(Buffer.from(event.bytes, 'base64').toString('utf8'))));
+    }
+  }
+  return texts;
+}
+
+// The message at `offset`: its length, the value of its `:event-type` header
+// and its payload. Null when the bytes there are not the start of a message,
+// and 'cut' when they start one that `bytes` does not hold whole or whose
+// checksum does not match.
+function eventStreamMessage(bytes: Buffer, offset: number): { length: number; eventType: string | null; payload: Buffer } | 'cut' | null {
+  // The prelude is 12 bytes, and the checksum of the message 4 more.
+  if (bytes.length - offset < 12) return offset === 0 ? null : 'cut';
+  const length = bytes.readUInt32BE(offset);
+  const headersLength = bytes.readUInt32BE(offset + 4);
+  if (length < headersLength + 16 || crc32(bytes, offset, offset + 8) !== bytes.readUInt32BE(offset + 8)) return null;
+  const end = offset + length;
+  if (end > bytes.length || crc32(bytes, offset, end - 4) !== bytes.readUInt32BE(end - 4)) return 'cut';
+  const headersEnd = offset + 12 + headersLength;
+  return { length, eventType: eventStreamHeader(bytes.subarray(offset + 12, headersEnd), ':event-type'), payload: bytes.subarray(headersEnd, end - 4) };
+}
+
+// The bytes a header value of each type takes after its type byte: true,
+// false, byte, short, integer, long, then byte array and string, which carry
+// their length in two bytes, then timestamp and UUID.
+const EVENT_STREAM_VALUE_BYTES = [0, 0, 1, 2, 4, 8, -1, -1, 8, 16];
+
+// The value of the string header `name` among `headers`, each a one-byte
+// length of its name, the name, a one-byte type and the value. Null when there
+// is none, or the headers cannot be read.
+function eventStreamHeader(headers: Buffer, name: string): string | null {
+  let at = 0;
+  while (at < headers.length) {
+    const nameEnd = at + 1 + headers[at];
+    if (nameEnd >= headers.length) return null;
+    const type = headers[nameEnd];
+    let valueStart = nameEnd + 1;
+    let valueBytes = EVENT_STREAM_VALUE_BYTES[type];
+    if (valueBytes === undefined) return null;
+    if (valueBytes === -1) {
+      if (valueStart + 2 > headers.length) return null;
+      valueBytes = headers.readUInt16BE(valueStart);
+      valueStart += 2;
+    }
+    if (valueStart + valueBytes > headers.length) return null;
+    if (type === 7 && headers.toString('utf8', at + 1, nameEnd) === name) return headers.toString('utf8', valueStart, valueStart + valueBytes);
+    at = valueStart + valueBytes;
+  }
+  return null;
+}
+
+// CRC32 as zlib and the event stream encoding compute it, by table.
+const CRC32_TABLE = (() => {
+  const table = new Uint32Array(256);
+  for (let n = 0; n < 256; n++) {
+    let c = n;
+    for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+    table[n] = c >>> 0;
+  }
+  return table;
+})();
+
+function crc32(bytes: Buffer, start: number, end: number): number {
+  let crc = 0xffffffff;
+  for (let i = start; i < end; i++) crc = CRC32_TABLE[(crc ^ bytes[i]) & 0xff] ^ (crc >>> 8);
+  return (crc ^ 0xffffffff) >>> 0;
 }
 
 // Strings, arrays of parts, and parts with `text` or nested `content` (a
@@ -1110,20 +1324,34 @@ function parseHostRule(entry: string): HostRule | null {
   let value = String(entry).trim().toLowerCase();
   if (value === '') return null;
   const bracketed = /^\[([^\]]+)\](?::(\d+))?$/.exec(value);
-  if (bracketed) return { host: bracketed[1], port: bracketed[2] ?? null, suffix: false };
+  if (bracketed) return { host: bracketed[1], port: bracketed[2] ?? null, suffix: false, within: null };
   let port: string | null = null;
   const colon = value.indexOf(':');
   if (colon !== -1 && colon === value.lastIndexOf(':')) {
     port = value.slice(colon + 1);
     value = value.slice(0, colon);
   }
-  if (value.startsWith('*.')) return { host: value.slice(1), port, suffix: true };
-  return { host: value, port, suffix: false };
+  const suffix = value.startsWith('*.');
+  const host = suffix ? value.slice(1) : value;
+  return { host, port, suffix, within: host.includes('*') ? withinLabels(host, suffix) : null };
+}
+
+// The expression for a host entry with a `*` after its start: each run of `*`
+// is one or more characters other than a dot, and the rest is as written.
+// After a leading `*.`, any host under what follows matches, as it does for an
+// entry with no other `*`.
+function withinLabels(host: string, suffix: boolean): RegExp {
+  const written = host
+    .split(/\*+/)
+    .map((part) => part.replace(/[.+?^${}()|[\]\\]/g, '\\$&'))
+    .join('[^.]+');
+  return new RegExp(`^${suffix ? '.+' : ''}${written}$`);
 }
 
 function matchesHost(rules: HostRule[], target: Target): boolean {
   return rules.some((rule) => {
     if (rule.port !== null && rule.port !== target.port) return false;
+    if (rule.within !== null) return rule.within.test(target.hostname);
     if (rule.suffix) return target.hostname.endsWith(rule.host) && target.hostname.length > rule.host.length;
     return target.hostname === rule.host;
   });
@@ -1388,20 +1616,20 @@ const TOO_LARGE = Symbol('too large');
 
 // A response the agent read compressed, as `http` hands it over, is
 // decompressed here, with the output held to MAX_CAPTURE_BYTES.
-function decodeBody(bytes: Buffer | null, contentEncoding: string | undefined): string | typeof TOO_LARGE | null {
+function decodeBody(bytes: Buffer | null, contentEncoding: string | undefined): Buffer | typeof TOO_LARGE | null {
   if (!bytes) return null;
   const encoding = (contentEncoding ?? '').trim().toLowerCase();
   const limit = { maxOutputLength: MAX_CAPTURE_BYTES };
   try {
-    if (encoding === '' || encoding === 'identity') return bytes.toString('utf8');
-    if (encoding === 'gzip' || encoding === 'x-gzip') return zlib.gunzipSync(bytes, limit).toString('utf8');
-    if (encoding === 'br') return zlib.brotliDecompressSync(bytes, limit).toString('utf8');
+    if (encoding === '' || encoding === 'identity') return bytes;
+    if (encoding === 'gzip' || encoding === 'x-gzip') return zlib.gunzipSync(bytes, limit);
+    if (encoding === 'br') return zlib.brotliDecompressSync(bytes, limit);
     if (encoding === 'deflate') {
       try {
-        return zlib.inflateSync(bytes, limit).toString('utf8');
+        return zlib.inflateSync(bytes, limit);
       } catch (error) {
         if (isTooLarge(error)) throw error;
-        return zlib.inflateRawSync(bytes, limit).toString('utf8');
+        return zlib.inflateRawSync(bytes, limit);
       }
     }
   } catch (error) {
