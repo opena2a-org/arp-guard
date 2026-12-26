@@ -1,0 +1,59 @@
+{
+  "//": "What each cryptographic use protects, how long that must stay trusted, where the data names the algorithm, and how the algorithm would be replaced. Read by scripts/generate-cbom.mjs. Keys are `<enclosing function>/<function called>`; a record covers every such call in that function. `lifetime` starts with `a session`, `a release` or `years`. `namedIn` says where the algorithm is named; `kept: false` says nothing the call makes is read back later; neither means the data depends on the algorithm and does not name it. `replace` is one sentence. A use in a dependency, a test or a rule that has no record here gets the words the program keeps for its kind.",
+  "src/ai-capture.ts": {
+    "AILayerCapture.install/https, passed as a value": {
+      "protects": "the requests the agent's own code sends with `https.request` and `https.get`: capture wraps both to read a request to a model API host and sends each on through the function it wrapped, so the connection is made by Node.js with the options the agent's code gives, and this package sets none",
+      "lifetime": "a session",
+      "namedIn": "the TLS handshake of each connection, which agrees the version and the suite",
+      "replace": "Nothing to change in this package: the versions and key exchanges offered are those of the Node.js that runs the agent and of the options the agent's code gives."
+    }
+  },
+  "src/protection-source.ts": {
+    "loadProtectionSource/createHash": {
+      "protects": "the patterns of a local protection bundle: `patterns.json` is used only when its digest is the one `manifest.json` gives. No key is involved: the manifest is read from the same directory as the patterns",
+      "lifetime": "a release: for as long as a bundle is in use",
+      "namedIn": "the `sha256` key of `manifest.json`, beside the manifest's `version`",
+      "replace": "A manifest of a new `version` names another digest, or a signature, under its own key, and the loader reads both versions while bundles with the old manifest are in use."
+    }
+  },
+  "src/runtime.ts": {
+    "AgentRuntimeProtection.trackEmits/randomUUID": {
+      "protects": "nothing secret: the id of the event handed back to a caller that emits after the runtime stopped; that event reaches no handler and no log",
+      "lifetime": "a session",
+      "replace": "Any source of unique ids serves; nothing stored depends on this one."
+    }
+  },
+  "node_modules/@opena2a/aim-sdk/dist/arp/index.js": {
+    "emit/randomUUID": {
+      "protects": "nothing secret: the id of each event the engine emits",
+      "lifetime": "a session",
+      "replace": "Any source of unique ids serves; the change would be made in the dependency."
+    },
+    "httpPost/https, passed as a value": {
+      "protects": "a request of the model layer to the host its adapter names, with the prompt and the vendor key in a header; the model layer makes no call unless the config names an adapter. The request sets no TLS option, and the same function sends plain HTTP when its caller asks for it",
+      "lifetime": "a session",
+      "namedIn": "the TLS handshake of each connection, which agrees the version and the suite",
+      "replace": "The versions and key exchanges offered are those of the Node.js that runs the package; to require one, the dependency would set the option on this request."
+    },
+    "httpGet/https, passed as a value": {
+      "protects": "a request of the dependency to a host its caller names; the request sets no TLS option",
+      "lifetime": "a session",
+      "namedIn": "the TLS handshake of each connection, which agrees the version and the suite",
+      "replace": "The versions and key exchanges offered are those of the Node.js that runs the package; to require one, the dependency would set the option on this request."
+    },
+    "forwardRequest/https, passed as a value": {
+      "protects": "a request a proxy of the dependency forwards to the upstream its config names: TLS when the address of the upstream is https, plain HTTP when it is http",
+      "lifetime": "a session",
+      "namedIn": "the TLS handshake of each connection, which agrees the version and the suite",
+      "replace": "The versions and key exchanges offered are those of the Node.js that runs the package; to require one, the dependency would set the option on this request."
+    },
+    "hybridVerify/@noble/ed25519:verifyAsync": {
+      "family": "hybrid",
+      "protects": "a payload the function accepts only when both an Ed25519 signature and an ML-DSA signature over it verify; this is the Ed25519 half. Which signed objects reach it from this package was not traced",
+      "lifetime": "not verified",
+      "replaceable": "not verified",
+      "why": "the public key names the ML-DSA parameter set in `mldsaVariant`; the Ed25519 half is fixed. Whether the signed object carries a version was not verified",
+      "replace": "not verified: the change would be made in the dependency, and taken up here by a new locked version."
+    }
+  }
+}
