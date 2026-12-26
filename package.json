@@ -17,7 +17,7 @@
     "lint": "tsc --noEmit",
     "lint:src": "eslint src --max-warnings 0",
     "test": "node --test test/*.test.mjs",
-    "version": "node scripts/version-shim.mjs && git add shim/arp-guard/package.json",
+    "version": "node scripts/version-shim.mjs && node scripts/generate-cbom.mjs && git add shim/arp-guard/package.json cbom.cdx.json docs/cryptography-inventory.md",
     "prepublishOnly": "npm run build"
   },
   "dependencies": {

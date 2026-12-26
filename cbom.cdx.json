@@ -1,0 +1,4146 @@
+{
+  "$schema": "http://cyclonedx.org/schema/bom-1.6.schema.json",
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.6",
+  "version": 1,
+  "metadata": {
+    "component": {
+      "type": "application",
+      "bom-ref": "pkg:npm/agent-runtime-protection@0.4.0",
+      "name": "agent-runtime-protection",
+      "version": "0.4.0",
+      "purl": "pkg:npm/agent-runtime-protection@0.4.0"
+    },
+    "properties": [
+      {
+        "name": "arp:summary:uses",
+        "value": "53"
+      },
+      {
+        "name": "arp:summary:origin:program",
+        "value": "3"
+      },
+      {
+        "name": "arp:summary:origin:dependency",
+        "value": "30"
+      },
+      {
+        "name": "arp:summary:origin:test",
+        "value": "7"
+      },
+      {
+        "name": "arp:summary:origin:detection rule",
+        "value": "6"
+      },
+      {
+        "name": "arp:summary:origin:lockfile",
+        "value": "1"
+      },
+      {
+        "name": "arp:summary:origin:build",
+        "value": "6"
+      },
+      {
+        "name": "arp:summary:kind:classical signature",
+        "value": "3"
+      },
+      {
+        "name": "arp:summary:kind:post-quantum",
+        "value": "3"
+      },
+      {
+        "name": "arp:summary:kind:hybrid",
+        "value": "1"
+      },
+      {
+        "name": "arp:summary:kind:symmetric",
+        "value": "1"
+      },
+      {
+        "name": "arp:summary:kind:hash",
+        "value": "17"
+      },
+      {
+        "name": "arp:summary:kind:key derivation",
+        "value": "1"
+      },
+      {
+        "name": "arp:summary:kind:transport",
+        "value": "11"
+      },
+      {
+        "name": "arp:summary:kind:random",
+        "value": "9"
+      },
+      {
+        "name": "arp:summary:kind:other",
+        "value": "7"
+      },
+      {
+        "name": "arp:summary:single-algorithm-with-no-way-out",
+        "value": "3"
+      },
+      {
+        "name": "arp:summary:replaceable-not-verified",
+        "value": "31"
+      },
+      {
+        "name": "arp:summary:longest-trusted:1",
+        "value": "crypto:.github/workflows/release.yml:40:1"
+      },
+      {
+        "name": "arp:summary:longest-trusted:2",
+        "value": "crypto:src/protection-source.ts:141:20"
+      },
+      {
+        "name": "arp:summary:longest-trusted:3",
+        "value": "crypto:package-lock.json:27:1"
+      },
+      {
+        "name": "arp:library:@noble/ed25519:version",
+        "value": "2.3.0"
+      },
+      {
+        "name": "arp:library:@noble/ed25519:post-quantum-or-hybrid-offered",
+        "value": "not verified: its package.json lists no exports to read"
+      },
+      {
+        "name": "arp:library:@noble/hashes:version",
+        "value": "1.6.0"
+      },
+      {
+        "name": "arp:library:@noble/hashes:post-quantum-or-hybrid-offered",
+        "value": "no export of its package.json is named for a post-quantum or hybrid algorithm (21 read)"
+      },
+      {
+        "name": "arp:library:@noble/post-quantum:version",
+        "value": "0.2.1"
+      },
+      {
+        "name": "arp:library:@noble/post-quantum:post-quantum-or-hybrid-offered",
+        "value": "its package.json exports `ml-dsa`, `ml-kem`, `slh-dsa`"
+      },
+      {
+        "name": "arp:library:@opena2a/aim-sdk:version",
+        "value": "1.3.1"
+      },
+      {
+        "name": "arp:library:@opena2a/aim-sdk:post-quantum-or-hybrid-offered",
+        "value": "no export of its package.json is named for a post-quantum or hybrid algorithm (5 read)"
+      },
+      {
+        "name": "arp:library:node:crypto:version",
+        "value": "the Node.js that runs the package (package.json engines: ^20.19.0 || >=22.12.0); not in the lockfile"
+      },
+      {
+        "name": "arp:library:node:crypto:post-quantum-or-hybrid-offered",
+        "value": "not verified: Node.js is not in the lockfile's tree, so its files cannot be read there"
+      },
+      {
+        "name": "arp:library:node:tls:version",
+        "value": "the Node.js that runs the package (package.json engines: ^20.19.0 || >=22.12.0); not in the lockfile"
+      },
+      {
+        "name": "arp:library:node:tls:post-quantum-or-hybrid-offered",
+        "value": "not verified: Node.js is not in the lockfile's tree, so its files cannot be read there"
+      }
+    ]
+  },
+  "components": [
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto:src/ai-capture.ts:410:58",
+      "name": "TLS; this line sets no version and no suite",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "tls"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "src/ai-capture.ts",
+            "line": 410,
+            "offset": 58,
+            "symbol": "AILayerCapture.install",
+            "additionalContext": "https, passed as a value"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "arp:origin",
+          "value": "program"
+        },
+        {
+          "name": "arp:operation",
+          "value": "transport"
+        },
+        {
+          "name": "arp:source",
+          "value": "node:tls"
+        },
+        {
+          "name": "arp:source-version",
+          "value": "the Node.js that runs the package (package.json engines: ^20.19.0 || >=22.12.0); not in the lockfile"
+        },
+        {
+          "name": "arp:parameters",
+          "value": ""
+        },
+        {
+          "name": "arp:protects",
+          "value": "the requests the agent's own code sends with `https.request` and `https.get`: capture wraps both to read a request to a model API host and sends each on through the function it wrapped, so the connection is made by Node.js with the options the agent's code gives, and this package sets none"
+        },
+        {
+          "name": "arp:kind",
+          "value": "transport"
+        },
+        {
+          "name": "arp:trusted-for",
+          "value": "a session"
+        },
+        {
+          "name": "arp:algorithm-named-in",
+          "value": "named in the TLS handshake of each connection, which agrees the version and the suite"
+        },
+        {
+          "name": "arp:replaceable",
+          "value": "yes"
+        },
+        {
+          "name": "arp:replacement",
+          "value": "Nothing to change in this package: the versions and key exchanges offered are those of the Node.js that runs the agent and of the options the agent's code gives."
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto:src/protection-source.ts:141:20",
+      "name": "SHA-256",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "hash",
+          "executionEnvironment": "software-plain-ram",
+          "implementationPlatform": "generic",
+          "cryptoFunctions": [
+            "digest"
+          ],
+          "parameterSetIdentifier": "256"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "src/protection-source.ts",
+            "line": 141,
+            "offset": 20,
+            "symbol": "loadProtectionSource",
+            "additionalContext": "createHash"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "arp:origin",
+          "value": "program"
+        },
+        {
+          "name": "arp:operation",
+          "value": "hash"
+        },
+        {
+          "name": "arp:source",
+          "value": "node:crypto"
+        },
+        {
+          "name": "arp:source-version",
+          "value": "the Node.js that runs the package (package.json engines: ^20.19.0 || >=22.12.0); not in the lockfile"
+        },
+        {
+          "name": "arp:parameters",
+          "value": "digestBits=256"
+        },
+        {
+          "name": "arp:protects",
+          "value": "the patterns of a local protection bundle: `patterns.json` is used only when its digest is the one `manifest.json` gives. No key is involved: the manifest is read from the same directory as the patterns"
+        },
+        {
+          "name": "arp:kind",
+          "value": "hash"
+        },
+        {
+          "name": "arp:trusted-for",
+          "value": "a release: for as long as a bundle is in use"
+        },
+        {
+          "name": "arp:algorithm-named-in",
+          "value": "named in the `sha256` key of `manifest.json`, beside the manifest's `version`"
+        },
+        {
+          "name": "arp:replaceable",
+          "value": "yes"
+        },
+        {
+          "name": "arp:replacement",
+          "value": "A manifest of a new `version` names another digest, or a signature, under its own key, and the loader reads both versions while bundles with the old manifest are in use."
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto:src/runtime.ts:381:32",
+      "name": "the platform's random generator",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "drbg",
+          "executionEnvironment": "software-plain-ram",
+          "implementationPlatform": "generic",
+          "cryptoFunctions": [
+            "generate"
+          ]
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "src/runtime.ts",
+            "line": 381,
+            "offset": 32,
+            "symbol": "AgentRuntimeProtection.trackEmits",
+            "additionalContext": "randomUUID"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "arp:origin",
+          "value": "program"
+        },
+        {
+          "name": "arp:operation",
+          "value": "random"
+        },
+        {
+          "name": "arp:source",
+          "value": "node:crypto"
+        },
+        {
+          "name": "arp:source-version",
+          "value": "the Node.js that runs the package (package.json engines: ^20.19.0 || >=22.12.0); not in the lockfile"
+        },
+        {
+          "name": "arp:parameters",
+          "value": "randomBits=122"
+        },
+        {
+          "name": "arp:protects",
+          "value": "nothing secret: the id of the event handed back to a caller that emits after the runtime stopped; that event reaches no handler and no log"
+        },
+        {
+          "name": "arp:kind",
+          "value": "random"
+        },
+        {
+          "name": "arp:trusted-for",
+          "value": "a session"
+        },
+        {
+          "name": "arp:algorithm-named-in",
+          "value": "random bytes read the same whichever generator made them"
+        },
+        {
+          "name": "arp:replaceable",
+          "value": "yes"
+        },
+        {
+          "name": "arp:replacement",
+          "value": "Any source of unique ids serves; nothing stored depends on this one."
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto:node_modules/@opena2a/aim-sdk/dist/arp/index.js:188:11",
+      "name": "the platform's random generator",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "drbg",
+          "executionEnvironment": "software-plain-ram",
+          "implementationPlatform": "generic",
+          "cryptoFunctions": [
+            "generate"
+          ]
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "node_modules/@opena2a/aim-sdk/dist/arp/index.js",
+            "line": 188,
+            "offset": 11,
+            "symbol": "emit",
+            "additionalContext": "randomUUID"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "arp:origin",
+          "value": "dependency"
+        },
+        {
+          "name": "arp:operation",
+          "value": "random"
+        },
+        {
+          "name": "arp:source",
+          "value": "node:crypto"
+        },
+        {
+          "name": "arp:source-version",
+          "value": "the Node.js that runs the package (package.json engines: ^20.19.0 || >=22.12.0); not in the lockfile"
+        },
+        {
+          "name": "arp:in-package",
+          "value": "@opena2a/aim-sdk@1.3.1"
+        },
+        {
+          "name": "arp:parameters",
+          "value": "randomBits=122"
+        },
+        {
+          "name": "arp:protects",
+          "value": "nothing secret: the id of each event the engine emits"
+        },
+        {
+          "name": "arp:kind",
+          "value": "random"
+        },
+        {
+          "name": "arp:trusted-for",
+          "value": "a session"
+        },
+        {
+          "name": "arp:algorithm-named-in",
+          "value": "not verified"
+        },
+        {
+          "name": "arp:replaceable",
+          "value": "not verified"
+        },
+        {
+          "name": "arp:replacement",
+          "value": "Any source of unique ids serves; the change would be made in the dependency."
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto:node_modules/@opena2a/aim-sdk/dist/arp/index.js:611:49",
+      "name": "TLS; this line sets no version and no suite",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "tls"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "node_modules/@opena2a/aim-sdk/dist/arp/index.js",
+            "line": 611,
+            "offset": 49,
+            "symbol": "httpPost",
+            "additionalContext": "https, passed as a value"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "arp:origin",
+          "value": "dependency"
+        },
+        {
+          "name": "arp:operation",
+          "value": "transport"
+        },
+        {
+          "name": "arp:source",
+          "value": "node:tls"
+        },
+        {
+          "name": "arp:source-version",
+          "value": "the Node.js that runs the package (package.json engines: ^20.19.0 || >=22.12.0); not in the lockfile"
+        },
+        {
+          "name": "arp:in-package",
+          "value": "@opena2a/aim-sdk@1.3.1"
+        },
+        {
+          "name": "arp:parameters",
+          "value": ""
+        },
+        {
+          "name": "arp:protects",
+          "value": "a request of the model layer to the host its adapter names, with the prompt and the vendor key in a header; the model layer makes no call unless the config names an adapter. The request sets no TLS option, and the same function sends plain HTTP when its caller asks for it"
+        },
+        {
+          "name": "arp:kind",
+          "value": "transport"
+        },
+        {
+          "name": "arp:trusted-for",
+          "value": "a session"
+        },
+        {
+          "name": "arp:algorithm-named-in",
+          "value": "named in the TLS handshake of each connection, which agrees the version and the suite"
+        },
+        {
+          "name": "arp:replaceable",
+          "value": "not verified"
+        },
+        {
+          "name": "arp:replacement",
+          "value": "The versions and key exchanges offered are those of the Node.js that runs the package; to require one, the dependency would set the option on this request."
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto:node_modules/@opena2a/aim-sdk/dist/arp/index.js:645:49",
+      "name": "TLS; this line sets no version and no suite",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "tls"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "node_modules/@opena2a/aim-sdk/dist/arp/index.js",
+            "line": 645,
+            "offset": 49,
+            "symbol": "httpGet",
+            "additionalContext": "https, passed as a value"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "arp:origin",
+          "value": "dependency"
+        },
+        {
+          "name": "arp:operation",
+          "value": "transport"
+        },
+        {
+          "name": "arp:source",
+          "value": "node:tls"
+        },
+        {
+          "name": "arp:source-version",
+          "value": "the Node.js that runs the package (package.json engines: ^20.19.0 || >=22.12.0); not in the lockfile"
+        },
+        {
+          "name": "arp:in-package",
+          "value": "@opena2a/aim-sdk@1.3.1"
+        },
+        {
+          "name": "arp:parameters",
+          "value": ""
+        },
+        {
+          "name": "arp:protects",
+          "value": "a request of the dependency to a host its caller names; the request sets no TLS option"
+        },
+        {
+          "name": "arp:kind",
+          "value": "transport"
+        },
+        {
+          "name": "arp:trusted-for",
+          "value": "a session"
+        },
+        {
+          "name": "arp:algorithm-named-in",
+          "value": "named in the TLS handshake of each connection, which agrees the version and the suite"
+        },
+        {
+          "name": "arp:replaceable",
+          "value": "not verified"
+        },
+        {
+          "name": "arp:replacement",
+          "value": "The versions and key exchanges offered are those of the Node.js that runs the package; to require one, the dependency would set the option on this request."
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto:node_modules/@opena2a/aim-sdk/dist/arp/index.js:1388:14",
+      "name": "ML-DSA-44",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "signature",
+          "executionEnvironment": "software-plain-ram",
+          "implementationPlatform": "generic",
+          "cryptoFunctions": [
+            "other"
+          ],
+          "parameterSetIdentifier": "44"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "node_modules/@opena2a/aim-sdk/dist/arp/index.js",
+            "line": 1388,
+            "offset": 14,
+            "symbol": "mldsaFor",
+            "additionalContext": "@noble/post-quantum/ml-dsa:ml_dsa44, mentioned and not called"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "arp:origin",
+          "value": "dependency"
+        },
+        {
+          "name": "arp:operation",
+          "value": "choose parameter set"
+        },
+        {
+          "name": "arp:source",
+          "value": "@noble/post-quantum"
+        },
+        {
+          "name": "arp:source-version",
+          "value": "0.2.1"
+        },
+        {
+          "name": "arp:in-package",
+          "value": "@opena2a/aim-sdk@1.3.1"
+        },
+        {
+          "name": "arp:parameters",
+          "value": "parameterSet=44"
+        },
+        {
+          "name": "arp:protects",
+          "value": "not verified: the call is in the dependency's code and what its result is used for was not read"
+        },
+        {
+          "name": "arp:kind",
+          "value": "post-quantum"
+        },
+        {
+          "name": "arp:trusted-for",
+          "value": "not verified"
+        },
+        {
+          "name": "arp:algorithm-named-in",
+          "value": "not verified"
+        },
+        {
+          "name": "arp:replaceable",
+          "value": "not verified"
+        },
+        {
+          "name": "arp:replacement",
+          "value": "not verified: the change would be made in the dependency, and taken up here by a new locked version."
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto:node_modules/@opena2a/aim-sdk/dist/arp/index.js:1390:14",
+      "name": "ML-DSA-65",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "signature",
+          "executionEnvironment": "software-plain-ram",
+          "implementationPlatform": "generic",
+          "cryptoFunctions": [
+            "other"
+          ],
+          "parameterSetIdentifier": "65"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "node_modules/@opena2a/aim-sdk/dist/arp/index.js",
+            "line": 1390,
+            "offset": 14,
+            "symbol": "mldsaFor",
+            "additionalContext": "@noble/post-quantum/ml-dsa:ml_dsa65, mentioned and not called"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "arp:origin",
+          "value": "dependency"
+        },
+        {
+          "name": "arp:operation",
+          "value": "choose parameter set"
+        },
+        {
+          "name": "arp:source",
+          "value": "@noble/post-quantum"
+        },
+        {
+          "name": "arp:source-version",
+          "value": "0.2.1"
+        },
+        {
+          "name": "arp:in-package",
+          "value": "@opena2a/aim-sdk@1.3.1"
+        },
+        {
+          "name": "arp:parameters",
+          "value": "parameterSet=65"
+        },
+        {
+          "name": "arp:protects",
+          "value": "not verified: the call is in the dependency's code and what its result is used for was not read"
+        },
+        {
+          "name": "arp:kind",
+          "value": "post-quantum"
+        },
+        {
+          "name": "arp:trusted-for",
+          "value": "not verified"
+        },
+        {
+          "name": "arp:algorithm-named-in",
+          "value": "not verified"
+        },
+        {
+          "name": "arp:replaceable",
+          "value": "not verified"
+        },
+        {
+          "name": "arp:replacement",
+          "value": "not verified: the change would be made in the dependency, and taken up here by a new locked version."
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto:node_modules/@opena2a/aim-sdk/dist/arp/index.js:1392:14",
+      "name": "ML-DSA-87",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "signature",
+          "executionEnvironment": "software-plain-ram",
+          "implementationPlatform": "generic",
+          "cryptoFunctions": [
+            "other"
+          ],
+          "parameterSetIdentifier": "87"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "node_modules/@opena2a/aim-sdk/dist/arp/index.js",
+            "line": 1392,
+            "offset": 14,
+            "symbol": "mldsaFor",
+            "additionalContext": "@noble/post-quantum/ml-dsa:ml_dsa87, mentioned and not called"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "arp:origin",
+          "value": "dependency"
+        },
+        {
+          "name": "arp:operation",
+          "value": "choose parameter set"
+        },
+        {
+          "name": "arp:source",
+          "value": "@noble/post-quantum"
+        },
+        {
+          "name": "arp:source-version",
+          "value": "0.2.1"
+        },
+        {
+          "name": "arp:in-package",
+          "value": "@opena2a/aim-sdk@1.3.1"
+        },
+        {
+          "name": "arp:parameters",
+          "value": "parameterSet=87"
+        },
+        {
+          "name": "arp:protects",
+          "value": "not verified: the call is in the dependency's code and what its result is used for was not read"
+        },
+        {
+          "name": "arp:kind",
+          "value": "post-quantum"
+        },
+        {
+          "name": "arp:trusted-for",
+          "value": "not verified"
+        },
+        {
+          "name": "arp:algorithm-named-in",
+          "value": "not verified"
+        },
+        {
+          "name": "arp:replaceable",
+          "value": "not verified"
+        },
+        {
+          "name": "arp:replacement",
+          "value": "not verified: the change would be made in the dependency, and taken up here by a new locked version."
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto:node_modules/@opena2a/aim-sdk/dist/arp/index.js:1435:26",
+      "name": "Ed25519",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "signature",
+          "executionEnvironment": "software-plain-ram",
+          "implementationPlatform": "generic",
+          "cryptoFunctions": [
+            "verify"
+          ],
+          "curve": "Ed25519"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "node_modules/@opena2a/aim-sdk/dist/arp/index.js",
+            "line": 1435,
+            "offset": 26,
+            "symbol": "hybridVerify",
+            "additionalContext": "@noble/ed25519:verifyAsync"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "arp:origin",
+          "value": "dependency"
+        },
+        {
+          "name": "arp:operation",
+          "value": "verify"
+        },
+        {
+          "name": "arp:source",
+          "value": "@noble/ed25519"
+        },
+        {
+          "name": "arp:source-version",
+          "value": "2.3.0"
+        },
+        {
+          "name": "arp:in-package",
+          "value": "@opena2a/aim-sdk@1.3.1"
+        },
+        {
+          "name": "arp:parameters",
+          "value": "curve=Ed25519"
+        },
+        {
+          "name": "arp:protects",
+          "value": "a payload the function accepts only when both an Ed25519 signature and an ML-DSA signature over it verify; this is the Ed25519 half. Which signed objects reach it from this package was not traced"
+        },
+        {
+          "name": "arp:kind",
+          "value": "hybrid"
+        },
+        {
+          "name": "arp:trusted-for",
+          "value": "not verified"
+        },
+        {
+          "name": "arp:algorithm-named-in",
+          "value": "the public key names the ML-DSA parameter set in `mldsaVariant`; the Ed25519 half is fixed. Whether the signed object carries a version was not verified"
+        },
+        {
+          "name": "arp:replaceable",
+          "value": "not verified"
+        },
+        {
+          "name": "arp:replacement",
+          "value": "not verified: the change would be made in the dependency, and taken up here by a new locked version."
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto:node_modules/@opena2a/aim-sdk/dist/arp/index.js:2007:10",
+      "name": "SHA-256",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "hash",
+          "executionEnvironment": "software-plain-ram",
+          "implementationPlatform": "generic",
+          "cryptoFunctions": [
+            "digest"
+          ],
+          "parameterSetIdentifier": "256"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "node_modules/@opena2a/aim-sdk/dist/arp/index.js",
+            "line": 2007,
+            "offset": 10,
+            "symbol": "classifyTextHash",
+            "additionalContext": "createHash"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "arp:origin",
+          "value": "dependency"
+        },
+        {
+          "name": "arp:operation",
+          "value": "hash"
+        },
+        {
+          "name": "arp:source",
+          "value": "node:crypto"
+        },
+        {
+          "name": "arp:source-version",
+          "value": "the Node.js that runs the package (package.json engines: ^20.19.0 || >=22.12.0); not in the lockfile"
+        },
+        {
+          "name": "arp:in-package",
+          "value": "@opena2a/aim-sdk@1.3.1"
+        },
+        {
+          "name": "arp:parameters",
+          "value": "digestBits=256"
+        },
+        {
+          "name": "arp:protects",
+          "value": "not verified: the call is in the dependency's code and what its result is used for was not read"
+        },
+        {
+          "name": "arp:kind",
+          "value": "hash"
+        },
+        {
+          "name": "arp:trusted-for",
+          "value": "not verified"
+        },
+        {
+          "name": "arp:algorithm-named-in",
+          "value": "not verified"
+        },
+        {
+          "name": "arp:replaceable",
+          "value": "not verified"
+        },
+        {
+          "name": "arp:replacement",
+          "value": "not verified: the change would be made in the dependency, and taken up here by a new locked version."
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto:node_modules/@opena2a/aim-sdk/dist/arp/index.js:2037:14",
+      "name": "SHA-256",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "hash",
+          "executionEnvironment": "software-plain-ram",
+          "implementationPlatform": "generic",
+          "cryptoFunctions": [
+            "digest"
+          ],
+          "parameterSetIdentifier": "256"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "node_modules/@opena2a/aim-sdk/dist/arp/index.js",
+            "line": 2037,
+            "offset": 14,
+            "symbol": "deriveEgressTargetHash",
+            "additionalContext": "createHash"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "arp:origin",
+          "value": "dependency"
+        },
+        {
+          "name": "arp:operation",
+          "value": "hash"
+        },
+        {
+          "name": "arp:source",
+          "value": "node:crypto"
+        },
+        {
+          "name": "arp:source-version",
+          "value": "the Node.js that runs the package (package.json engines: ^20.19.0 || >=22.12.0); not in the lockfile"
+        },
+        {
+          "name": "arp:in-package",
+          "value": "@opena2a/aim-sdk@1.3.1"
+        },
+        {
+          "name": "arp:parameters",
+          "value": "digestBits=256"
+        },
+        {
+          "name": "arp:protects",
+          "value": "not verified: the call is in the dependency's code and what its result is used for was not read"
+        },
+        {
+          "name": "arp:kind",
+          "value": "hash"
+        },
+        {
+          "name": "arp:trusted-for",
+          "value": "not verified"
+        },
+        {
+          "name": "arp:algorithm-named-in",
+          "value": "not verified"
+        },
+        {
+          "name": "arp:replaceable",
+          "value": "not verified"
+        },
+        {
+          "name": "arp:replacement",
+          "value": "not verified: the change would be made in the dependency, and taken up here by a new locked version."
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto:node_modules/@opena2a/aim-sdk/dist/arp/index.js:2059:14",
+      "name": "SHA-256",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "hash",
+          "executionEnvironment": "software-plain-ram",
+          "implementationPlatform": "generic",
+          "cryptoFunctions": [
+            "digest"
+          ],
+          "parameterSetIdentifier": "256"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "node_modules/@opena2a/aim-sdk/dist/arp/index.js",
+            "line": 2059,
+            "offset": 14,
+            "symbol": "arpEventToLoggedAction",
+            "additionalContext": "createHash"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "arp:origin",
+          "value": "dependency"
+        },
+        {
+          "name": "arp:operation",
+          "value": "hash"
+        },
+        {
+          "name": "arp:source",
+          "value": "node:crypto"
+        },
+        {
+          "name": "arp:source-version",
+          "value": "the Node.js that runs the package (package.json engines: ^20.19.0 || >=22.12.0); not in the lockfile"
+        },
+        {
+          "name": "arp:in-package",
+          "value": "@opena2a/aim-sdk@1.3.1"
+        },
+        {
+          "name": "arp:parameters",
+          "value": "digestBits=256"
+        },
+        {
+          "name": "arp:protects",
+          "value": "not verified: the call is in the dependency's code and what its result is used for was not read"
+        },
+        {
+          "name": "arp:kind",
+          "value": "hash"
+        },
+        {
+          "name": "arp:trusted-for",
+          "value": "not verified"
+        },
+        {
+          "name": "arp:algorithm-named-in",
+          "value": "not verified"
+        },
+        {
+          "name": "arp:replaceable",
+          "value": "not verified"
+        },
+        {
+          "name": "arp:replacement",
+          "value": "not verified: the change would be made in the dependency, and taken up here by a new locked version."
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto:node_modules/@opena2a/aim-sdk/dist/arp/index.js:2081:45",
+      "name": "the platform's random generator",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "drbg",
+          "executionEnvironment": "software-plain-ram",
+          "implementationPlatform": "generic",
+          "cryptoFunctions": [
+            "generate"
+          ]
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "node_modules/@opena2a/aim-sdk/dist/arp/index.js",
+            "line": 2081,
+            "offset": 45,
+            "symbol": "SequenceLogWriter",
+            "additionalContext": "randomUUID"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "arp:origin",
+          "value": "dependency"
+        },
+        {
+          "name": "arp:operation",
+          "value": "random"
+        },
+        {
+          "name": "arp:source",
+          "value": "node:crypto"
+        },
+        {
+          "name": "arp:source-version",
+          "value": "the Node.js that runs the package (package.json engines: ^20.19.0 || >=22.12.0); not in the lockfile"
+        },
+        {
+          "name": "arp:in-package",
+          "value": "@opena2a/aim-sdk@1.3.1"
+        },
+        {
+          "name": "arp:parameters",
+          "value": "randomBits=122"
+        },
+        {
+          "name": "arp:protects",
+          "value": "not verified: the call is in the dependency's code and what its result is used for was not read"
+        },
+        {
+          "name": "arp:kind",
+          "value": "random"
+        },
+        {
+          "name": "arp:trusted-for",
+          "value": "not verified"
+        },
+        {
+          "name": "arp:algorithm-named-in",
+          "value": "not verified"
+        },
+        {
+          "name": "arp:replaceable",
+          "value": "not verified"
+        },
+        {
+          "name": "arp:replacement",
+          "value": "not verified: the change would be made in the dependency, and taken up here by a new locked version."
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto:node_modules/@opena2a/aim-sdk/dist/arp/index.js:2220:22",
+      "name": "the platform's random generator",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "drbg",
+          "executionEnvironment": "software-plain-ram",
+          "implementationPlatform": "generic",
+          "cryptoFunctions": [
+            "generate"
+          ]
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "node_modules/@opena2a/aim-sdk/dist/arp/index.js",
+            "line": 2220,
+            "offset": 22,
+            "symbol": "RuntimeTwin",
+            "additionalContext": "randomUUID"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "arp:origin",
+          "value": "dependency"
+        },
+        {
+          "name": "arp:operation",
+          "value": "random"
+        },
+        {
+          "name": "arp:source",
+          "value": "node:crypto"
+        },
+        {
+          "name": "arp:source-version",
+          "value": "the Node.js that runs the package (package.json engines: ^20.19.0 || >=22.12.0); not in the lockfile"
+        },
+        {
+          "name": "arp:in-package",
+          "value": "@opena2a/aim-sdk@1.3.1"
+        },
+        {
+          "name": "arp:parameters",
+          "value": "randomBits=122"
+        },
+        {
+          "name": "arp:protects",
+          "value": "not verified: the call is in the dependency's code and what its result is used for was not read"
+        },
+        {
+          "name": "arp:kind",
+          "value": "random"
+        },
+        {
+          "name": "arp:trusted-for",
+          "value": "not verified"
+        },
+        {
+          "name": "arp:algorithm-named-in",
+          "value": "not verified"
+        },
+        {
+          "name": "arp:replaceable",
+          "value": "not verified"
+        },
+        {
+          "name": "arp:replacement",
+          "value": "not verified: the change would be made in the dependency, and taken up here by a new locked version."
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto:node_modules/@opena2a/aim-sdk/dist/arp/index.js:2296:16",
+      "name": "SHA-256",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "hash",
+          "executionEnvironment": "software-plain-ram",
+          "implementationPlatform": "generic",
+          "cryptoFunctions": [
+            "digest"
+          ],
+          "parameterSetIdentifier": "256"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "node_modules/@opena2a/aim-sdk/dist/arp/index.js",
+            "line": 2296,
+            "offset": 16,
+            "symbol": "convertEventReadonly",
+            "additionalContext": "createHash"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "arp:origin",
+          "value": "dependency"
+        },
+        {
+          "name": "arp:operation",
+          "value": "hash"
+        },
+        {
+          "name": "arp:source",
+          "value": "node:crypto"
+        },
+        {
+          "name": "arp:source-version",
+          "value": "the Node.js that runs the package (package.json engines: ^20.19.0 || >=22.12.0); not in the lockfile"
+        },
+        {
+          "name": "arp:in-package",
+          "value": "@opena2a/aim-sdk@1.3.1"
+        },
+        {
+          "name": "arp:parameters",
+          "value": "digestBits=256"
+        },
+        {
+          "name": "arp:protects",
+          "value": "not verified: the call is in the dependency's code and what its result is used for was not read"
+        },
+        {
+          "name": "arp:kind",
+          "value": "hash"
+        },
+        {
+          "name": "arp:trusted-for",
+          "value": "not verified"
+        },
+        {
+          "name": "arp:algorithm-named-in",
+          "value": "not verified"
+        },
+        {
+          "name": "arp:replaceable",
+          "value": "not verified"
+        },
+        {
+          "name": "arp:replacement",
+          "value": "not verified: the change would be made in the dependency, and taken up here by a new locked version."
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto:node_modules/@opena2a/aim-sdk/dist/arp/index.js:2358:16",
+      "name": "SHA-256",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "hash",
+          "executionEnvironment": "software-plain-ram",
+          "implementationPlatform": "generic",
+          "cryptoFunctions": [
+            "digest"
+          ],
+          "parameterSetIdentifier": "256"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "node_modules/@opena2a/aim-sdk/dist/arp/index.js",
+            "line": 2358,
+            "offset": 16,
+            "symbol": "convertEvent",
+            "additionalContext": "createHash"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "arp:origin",
+          "value": "dependency"
+        },
+        {
+          "name": "arp:operation",
+          "value": "hash"
+        },
+        {
+          "name": "arp:source",
+          "value": "node:crypto"
+        },
+        {
+          "name": "arp:source-version",
+          "value": "the Node.js that runs the package (package.json engines: ^20.19.0 || >=22.12.0); not in the lockfile"
+        },
+        {
+          "name": "arp:in-package",
+          "value": "@opena2a/aim-sdk@1.3.1"
+        },
+        {
+          "name": "arp:parameters",
+          "value": "digestBits=256"
+        },
+        {
+          "name": "arp:protects",
+          "value": "not verified: the call is in the dependency's code and what its result is used for was not read"
+        },
+        {
+          "name": "arp:kind",
+          "value": "hash"
+        },
+        {
+          "name": "arp:trusted-for",
+          "value": "not verified"
+        },
+        {
+          "name": "arp:algorithm-named-in",
+          "value": "not verified"
+        },
+        {
+          "name": "arp:replaceable",
+          "value": "not verified"
+        },
+        {
+          "name": "arp:replacement",
+          "value": "not verified: the change would be made in the dependency, and taken up here by a new locked version."
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto:node_modules/@opena2a/aim-sdk/dist/arp/index.js:2509:13",
+      "name": "TLS; this line sets no version and no suite",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "tls"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "node_modules/@opena2a/aim-sdk/dist/arp/index.js",
+            "line": 2509,
+            "offset": 13,
+            "symbol": "flushGradient",
+            "additionalContext": "fetch"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "arp:origin",
+          "value": "dependency"
+        },
+        {
+          "name": "arp:operation",
+          "value": "transport"
+        },
+        {
+          "name": "arp:source",
+          "value": "node:tls"
+        },
+        {
+          "name": "arp:source-version",
+          "value": "the Node.js that runs the package (package.json engines: ^20.19.0 || >=22.12.0); not in the lockfile"
+        },
+        {
+          "name": "arp:in-package",
+          "value": "@opena2a/aim-sdk@1.3.1"
+        },
+        {
+          "name": "arp:parameters",
+          "value": "to=https://api.oa2a.org"
+        },
+        {
+          "name": "arp:protects",
+          "value": "not verified: the call is in the dependency's code and what its result is used for was not read"
+        },
+        {
+          "name": "arp:kind",
+          "value": "transport"
+        },
+        {
+          "name": "arp:trusted-for",
+          "value": "not verified"
+        },
+        {
+          "name": "arp:algorithm-named-in",
+          "value": "not verified"
+        },
+        {
+          "name": "arp:replaceable",
+          "value": "not verified"
+        },
+        {
+          "name": "arp:replacement",
+          "value": "not verified: the change would be made in the dependency, and taken up here by a new locked version."
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto:node_modules/@opena2a/aim-sdk/dist/arp/index.js:4802:27",
+      "name": "TLS; this line sets no version and no suite",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "tls"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "node_modules/@opena2a/aim-sdk/dist/arp/index.js",
+            "line": 4802,
+            "offset": 27,
+            "symbol": "forwardRequest",
+            "additionalContext": "https, passed as a value"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "arp:origin",
+          "value": "dependency"
+        },
+        {
+          "name": "arp:operation",
+          "value": "transport"
+        },
+        {
+          "name": "arp:source",
+          "value": "node:tls"
+        },
+        {
+          "name": "arp:source-version",
+          "value": "the Node.js that runs the package (package.json engines: ^20.19.0 || >=22.12.0); not in the lockfile"
+        },
+        {
+          "name": "arp:in-package",
+          "value": "@opena2a/aim-sdk@1.3.1"
+        },
+        {
+          "name": "arp:parameters",
+          "value": ""
+        },
+        {
+          "name": "arp:protects",
+          "value": "a request a proxy of the dependency forwards to the upstream its config names: TLS when the address of the upstream is https, plain HTTP when it is http"
+        },
+        {
+          "name": "arp:kind",
+          "value": "transport"
+        },
+        {
+          "name": "arp:trusted-for",
+          "value": "a session"
+        },
+        {
+          "name": "arp:algorithm-named-in",
+          "value": "named in the TLS handshake of each connection, which agrees the version and the suite"
+        },
+        {
+          "name": "arp:replaceable",
+          "value": "not verified"
+        },
+        {
+          "name": "arp:replacement",
+          "value": "The versions and key exchanges offered are those of the Node.js that runs the package; to require one, the dependency would set the option on this request."
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto:node_modules/@opena2a/aim-sdk/dist/arp/index.js:5406:12",
+      "name": "the platform's random generator",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "drbg",
+          "executionEnvironment": "software-plain-ram",
+          "implementationPlatform": "generic",
+          "cryptoFunctions": [
+            "generate"
+          ]
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "node_modules/@opena2a/aim-sdk/dist/arp/index.js",
+            "line": 5406,
+            "offset": 12,
+            "symbol": "generateSensorToken",
+            "additionalContext": "randomBytes"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "arp:origin",
+          "value": "dependency"
+        },
+        {
+          "name": "arp:operation",
+          "value": "random"
+        },
+        {
+          "name": "arp:source",
+          "value": "node:crypto"
+        },
+        {
+          "name": "arp:source-version",
+          "value": "the Node.js that runs the package (package.json engines: ^20.19.0 || >=22.12.0); not in the lockfile"
+        },
+        {
+          "name": "arp:in-package",
+          "value": "@opena2a/aim-sdk@1.3.1"
+        },
+        {
+          "name": "arp:parameters",
+          "value": "bytes=32"
+        },
+        {
+          "name": "arp:protects",
+          "value": "not verified: the call is in the dependency's code and what its result is used for was not read"
+        },
+        {
+          "name": "arp:kind",
+          "value": "random"
+        },
+        {
+          "name": "arp:trusted-for",
+          "value": "not verified"
+        },
+        {
+          "name": "arp:algorithm-named-in",
+          "value": "not verified"
+        },
+        {
+          "name": "arp:replaceable",
+          "value": "not verified"
+        },
+        {
+          "name": "arp:replacement",
+          "value": "not verified: the change would be made in the dependency, and taken up here by a new locked version."
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto:node_modules/@opena2a/aim-sdk/dist/arp/index.js:5411:10",
+      "name": "SHA-256",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "hash",
+          "executionEnvironment": "software-plain-ram",
+          "implementationPlatform": "generic",
+          "cryptoFunctions": [
+            "digest"
+          ],
+          "parameterSetIdentifier": "256"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "node_modules/@opena2a/aim-sdk/dist/arp/index.js",
+            "line": 5411,
+            "offset": 10,
+            "symbol": "generateSensorToken",
+            "additionalContext": "createHash"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "arp:origin",
+          "value": "dependency"
+        },
+        {
+          "name": "arp:operation",
+          "value": "hash"
+        },
+        {
+          "name": "arp:source",
+          "value": "node:crypto"
+        },
+        {
+          "name": "arp:source-version",
+          "value": "the Node.js that runs the package (package.json engines: ^20.19.0 || >=22.12.0); not in the lockfile"
+        },
+        {
+          "name": "arp:in-package",
+          "value": "@opena2a/aim-sdk@1.3.1"
+        },
+        {
+          "name": "arp:parameters",
+          "value": "digestBits=256"
+        },
+        {
+          "name": "arp:protects",
+          "value": "not verified: the call is in the dependency's code and what its result is used for was not read"
+        },
+        {
+          "name": "arp:kind",
+          "value": "hash"
+        },
+        {
+          "name": "arp:trusted-for",
+          "value": "not verified"
+        },
+        {
+          "name": "arp:algorithm-named-in",
+          "value": "not verified"
+        },
+        {
+          "name": "arp:replaceable",
+          "value": "not verified"
+        },
+        {
+          "name": "arp:replacement",
+          "value": "not verified: the change would be made in the dependency, and taken up here by a new locked version."
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto:node_modules/@opena2a/aim-sdk/dist/arp/index.js:5514:28",
+      "name": "TLS when the address given at run time is https, none when it is http; this line sets no version and no suite",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "tls"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "node_modules/@opena2a/aim-sdk/dist/arp/index.js",
+            "line": 5514,
+            "offset": 28,
+            "symbol": "submitGTINEvent",
+            "additionalContext": "fetch"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "arp:origin",
+          "value": "dependency"
+        },
+        {
+          "name": "arp:operation",
+          "value": "transport"
+        },
+        {
+          "name": "arp:source",
+          "value": "node:tls"
+        },
+        {
+          "name": "arp:source-version",
+          "value": "the Node.js that runs the package (package.json engines: ^20.19.0 || >=22.12.0); not in the lockfile"
+        },
+        {
+          "name": "arp:in-package",
+          "value": "@opena2a/aim-sdk@1.3.1"
+        },
+        {
+          "name": "arp:parameters",
+          "value": "to=`url`"
+        },
+        {
+          "name": "arp:protects",
+          "value": "not verified: the call is in the dependency's code and what its result is used for was not read"
+        },
+        {
+          "name": "arp:kind",
+          "value": "transport"
+        },
+        {
+          "name": "arp:trusted-for",
+          "value": "not verified"
+        },
+        {
+          "name": "arp:algorithm-named-in",
+          "value": "not verified"
+        },
+        {
+          "name": "arp:replaceable",
+          "value": "not verified"
+        },
+        {
+          "name": "arp:replacement",
+          "value": "not verified: the change would be made in the dependency, and taken up here by a new locked version."
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto:node_modules/@opena2a/aim-sdk/dist/arp/index.js:5798:10",
+      "name": "SHA-256",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "hash",
+          "executionEnvironment": "software-plain-ram",
+          "implementationPlatform": "generic",
+          "cryptoFunctions": [
+            "digest"
+          ],
+          "parameterSetIdentifier": "256"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "node_modules/@opena2a/aim-sdk/dist/arp/index.js",
+            "line": 5798,
+            "offset": 10,
+            "symbol": "behavioralHash",
+            "additionalContext": "createHash"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "arp:origin",
+          "value": "dependency"
+        },
+        {
+          "name": "arp:operation",
+          "value": "hash"
+        },
+        {
+          "name": "arp:source",
+          "value": "node:crypto"
+        },
+        {
+          "name": "arp:source-version",
+          "value": "the Node.js that runs the package (package.json engines: ^20.19.0 || >=22.12.0); not in the lockfile"
+        },
+        {
+          "name": "arp:in-package",
+          "value": "@opena2a/aim-sdk@1.3.1"
+        },
+        {
+          "name": "arp:parameters",
+          "value": "digestBits=256"
+        },
+        {
+          "name": "arp:protects",
+          "value": "not verified: the call is in the dependency's code and what its result is used for was not read"
+        },
+        {
+          "name": "arp:kind",
+          "value": "hash"
+        },
+        {
+          "name": "arp:trusted-for",
+          "value": "not verified"
+        },
+        {
+          "name": "arp:algorithm-named-in",
+          "value": "not verified"
+        },
+        {
+          "name": "arp:replaceable",
+          "value": "not verified"
+        },
+        {
+          "name": "arp:replacement",
+          "value": "not verified: the change would be made in the dependency, and taken up here by a new locked version."
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto:node_modules/@opena2a/aim-sdk/dist/arp/index.js:5822:18",
+      "name": "the platform's random generator",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "drbg",
+          "executionEnvironment": "software-plain-ram",
+          "implementationPlatform": "generic",
+          "cryptoFunctions": [
+            "generate"
+          ]
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "node_modules/@opena2a/aim-sdk/dist/arp/index.js",
+            "line": 5822,
+            "offset": 18,
+            "symbol": "loadOrgRootSecret",
+            "additionalContext": "randomBytes"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "arp:origin",
+          "value": "dependency"
+        },
+        {
+          "name": "arp:operation",
+          "value": "random"
+        },
+        {
+          "name": "arp:source",
+          "value": "node:crypto"
+        },
+        {
+          "name": "arp:source-version",
+          "value": "the Node.js that runs the package (package.json engines: ^20.19.0 || >=22.12.0); not in the lockfile"
+        },
+        {
+          "name": "arp:in-package",
+          "value": "@opena2a/aim-sdk@1.3.1"
+        },
+        {
+          "name": "arp:parameters",
+          "value": "bytes=32"
+        },
+        {
+          "name": "arp:protects",
+          "value": "not verified: the call is in the dependency's code and what its result is used for was not read"
+        },
+        {
+          "name": "arp:kind",
+          "value": "random"
+        },
+        {
+          "name": "arp:trusted-for",
+          "value": "not verified"
+        },
+        {
+          "name": "arp:algorithm-named-in",
+          "value": "not verified"
+        },
+        {
+          "name": "arp:replaceable",
+          "value": "not verified"
+        },
+        {
+          "name": "arp:replacement",
+          "value": "not verified: the change would be made in the dependency, and taken up here by a new locked version."
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto:node_modules/@opena2a/aim-sdk/dist/arp/index.js:5836:14",
+      "name": "the platform's random generator",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "drbg",
+          "executionEnvironment": "software-plain-ram",
+          "implementationPlatform": "generic",
+          "cryptoFunctions": [
+            "generate"
+          ]
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "node_modules/@opena2a/aim-sdk/dist/arp/index.js",
+            "line": 5836,
+            "offset": 14,
+            "symbol": "loadOrgId",
+            "additionalContext": "randomUUID"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "arp:origin",
+          "value": "dependency"
+        },
+        {
+          "name": "arp:operation",
+          "value": "random"
+        },
+        {
+          "name": "arp:source",
+          "value": "node:crypto"
+        },
+        {
+          "name": "arp:source-version",
+          "value": "the Node.js that runs the package (package.json engines: ^20.19.0 || >=22.12.0); not in the lockfile"
+        },
+        {
+          "name": "arp:in-package",
+          "value": "@opena2a/aim-sdk@1.3.1"
+        },
+        {
+          "name": "arp:parameters",
+          "value": "randomBits=122"
+        },
+        {
+          "name": "arp:protects",
+          "value": "not verified: the call is in the dependency's code and what its result is used for was not read"
+        },
+        {
+          "name": "arp:kind",
+          "value": "random"
+        },
+        {
+          "name": "arp:trusted-for",
+          "value": "not verified"
+        },
+        {
+          "name": "arp:algorithm-named-in",
+          "value": "not verified"
+        },
+        {
+          "name": "arp:replaceable",
+          "value": "not verified"
+        },
+        {
+          "name": "arp:replacement",
+          "value": "not verified: the change would be made in the dependency, and taken up here by a new locked version."
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto:node_modules/@opena2a/aim-sdk/dist/arp/index.js:5843:15",
+      "name": "HKDF-SHA-256",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "kdf",
+          "executionEnvironment": "software-plain-ram",
+          "implementationPlatform": "generic",
+          "cryptoFunctions": [
+            "keyderive"
+          ],
+          "parameterSetIdentifier": "256"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "node_modules/@opena2a/aim-sdk/dist/arp/index.js",
+            "line": 5843,
+            "offset": 15,
+            "symbol": "orgSaltForEpoch",
+            "additionalContext": "hkdfSync"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "arp:origin",
+          "value": "dependency"
+        },
+        {
+          "name": "arp:operation",
+          "value": "derive key"
+        },
+        {
+          "name": "arp:source",
+          "value": "node:crypto"
+        },
+        {
+          "name": "arp:source-version",
+          "value": "the Node.js that runs the package (package.json engines: ^20.19.0 || >=22.12.0); not in the lockfile"
+        },
+        {
+          "name": "arp:in-package",
+          "value": "@opena2a/aim-sdk@1.3.1"
+        },
+        {
+          "name": "arp:parameters",
+          "value": "digestBits=256, keyBytes=32"
+        },
+        {
+          "name": "arp:protects",
+          "value": "not verified: the call is in the dependency's code and what its result is used for was not read"
+        },
+        {
+          "name": "arp:kind",
+          "value": "key derivation"
+        },
+        {
+          "name": "arp:trusted-for",
+          "value": "not verified"
+        },
+        {
+          "name": "arp:algorithm-named-in",
+          "value": "not verified"
+        },
+        {
+          "name": "arp:replaceable",
+          "value": "not verified"
+        },
+        {
+          "name": "arp:replacement",
+          "value": "not verified: the change would be made in the dependency, and taken up here by a new locked version."
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto:node_modules/@opena2a/aim-sdk/dist/arp/index.js:5849:10",
+      "name": "HMAC-SHA-256",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "mac",
+          "executionEnvironment": "software-plain-ram",
+          "implementationPlatform": "generic",
+          "cryptoFunctions": [
+            "tag"
+          ],
+          "parameterSetIdentifier": "256"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "node_modules/@opena2a/aim-sdk/dist/arp/index.js",
+            "line": 5849,
+            "offset": 10,
+            "symbol": "computeOrgPseudonym",
+            "additionalContext": "createHmac"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "arp:origin",
+          "value": "dependency"
+        },
+        {
+          "name": "arp:operation",
+          "value": "mac"
+        },
+        {
+          "name": "arp:source",
+          "value": "node:crypto"
+        },
+        {
+          "name": "arp:source-version",
+          "value": "the Node.js that runs the package (package.json engines: ^20.19.0 || >=22.12.0); not in the lockfile"
+        },
+        {
+          "name": "arp:in-package",
+          "value": "@opena2a/aim-sdk@1.3.1"
+        },
+        {
+          "name": "arp:parameters",
+          "value": "digestBits=256"
+        },
+        {
+          "name": "arp:protects",
+          "value": "not verified: the call is in the dependency's code and what its result is used for was not read"
+        },
+        {
+          "name": "arp:kind",
+          "value": "symmetric"
+        },
+        {
+          "name": "arp:trusted-for",
+          "value": "not verified"
+        },
+        {
+          "name": "arp:algorithm-named-in",
+          "value": "not verified"
+        },
+        {
+          "name": "arp:replaceable",
+          "value": "not verified"
+        },
+        {
+          "name": "arp:replacement",
+          "value": "not verified: the change would be made in the dependency, and taken up here by a new locked version."
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto:node_modules/@opena2a/aim-sdk/dist/arp/index.js:5886:16",
+      "name": "Ed25519",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "signature",
+          "executionEnvironment": "software-plain-ram",
+          "implementationPlatform": "generic",
+          "cryptoFunctions": [
+            "keygen"
+          ],
+          "curve": "Ed25519"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "node_modules/@opena2a/aim-sdk/dist/arp/index.js",
+            "line": 5886,
+            "offset": 16,
+            "symbol": "loadSensorPrivateKey",
+            "additionalContext": "@noble/ed25519:utils.randomPrivateKey"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "arp:origin",
+          "value": "dependency"
+        },
+        {
+          "name": "arp:operation",
+          "value": "generate key"
+        },
+        {
+          "name": "arp:source",
+          "value": "@noble/ed25519"
+        },
+        {
+          "name": "arp:source-version",
+          "value": "2.3.0"
+        },
+        {
+          "name": "arp:in-package",
+          "value": "@opena2a/aim-sdk@1.3.1"
+        },
+        {
+          "name": "arp:parameters",
+          "value": "curve=Ed25519"
+        },
+        {
+          "name": "arp:protects",
+          "value": "not verified: the call is in the dependency's code and what its result is used for was not read"
+        },
+        {
+          "name": "arp:kind",
+          "value": "classical signature"
+        },
+        {
+          "name": "arp:trusted-for",
+          "value": "not verified"
+        },
+        {
+          "name": "arp:algorithm-named-in",
+          "value": "not verified"
+        },
+        {
+          "name": "arp:replaceable",
+          "value": "not verified"
+        },
+        {
+          "name": "arp:replacement",
+          "value": "not verified: the change would be made in the dependency, and taken up here by a new locked version."
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto:node_modules/@opena2a/aim-sdk/dist/arp/index.js:5900:14",
+      "name": "the platform's random generator",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "drbg",
+          "executionEnvironment": "software-plain-ram",
+          "implementationPlatform": "generic",
+          "cryptoFunctions": [
+            "generate"
+          ]
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "node_modules/@opena2a/aim-sdk/dist/arp/index.js",
+            "line": 5900,
+            "offset": 14,
+            "symbol": "loadSensorId",
+            "additionalContext": "randomUUID"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "arp:origin",
+          "value": "dependency"
+        },
+        {
+          "name": "arp:operation",
+          "value": "random"
+        },
+        {
+          "name": "arp:source",
+          "value": "node:crypto"
+        },
+        {
+          "name": "arp:source-version",
+          "value": "the Node.js that runs the package (package.json engines: ^20.19.0 || >=22.12.0); not in the lockfile"
+        },
+        {
+          "name": "arp:in-package",
+          "value": "@opena2a/aim-sdk@1.3.1"
+        },
+        {
+          "name": "arp:parameters",
+          "value": "randomBits=122"
+        },
+        {
+          "name": "arp:protects",
+          "value": "not verified: the call is in the dependency's code and what its result is used for was not read"
+        },
+        {
+          "name": "arp:kind",
+          "value": "random"
+        },
+        {
+          "name": "arp:trusted-for",
+          "value": "not verified"
+        },
+        {
+          "name": "arp:algorithm-named-in",
+          "value": "not verified"
+        },
+        {
+          "name": "arp:replaceable",
+          "value": "not verified"
+        },
+        {
+          "name": "arp:replacement",
+          "value": "not verified: the change would be made in the dependency, and taken up here by a new locked version."
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto:node_modules/@opena2a/aim-sdk/dist/arp/index.js:5913:21",
+      "name": "Ed25519",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "signature",
+          "executionEnvironment": "software-plain-ram",
+          "implementationPlatform": "generic",
+          "cryptoFunctions": [
+            "other"
+          ],
+          "curve": "Ed25519"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "node_modules/@opena2a/aim-sdk/dist/arp/index.js",
+            "line": 5913,
+            "offset": 21,
+            "symbol": "publicKeyHex",
+            "additionalContext": "@noble/ed25519:getPublicKeyAsync"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "arp:origin",
+          "value": "dependency"
+        },
+        {
+          "name": "arp:operation",
+          "value": "read key"
+        },
+        {
+          "name": "arp:source",
+          "value": "@noble/ed25519"
+        },
+        {
+          "name": "arp:source-version",
+          "value": "2.3.0"
+        },
+        {
+          "name": "arp:in-package",
+          "value": "@opena2a/aim-sdk@1.3.1"
+        },
+        {
+          "name": "arp:parameters",
+          "value": "curve=Ed25519"
+        },
+        {
+          "name": "arp:protects",
+          "value": "not verified: the call is in the dependency's code and what its result is used for was not read"
+        },
+        {
+          "name": "arp:kind",
+          "value": "classical signature"
+        },
+        {
+          "name": "arp:trusted-for",
+          "value": "not verified"
+        },
+        {
+          "name": "arp:algorithm-named-in",
+          "value": "not verified"
+        },
+        {
+          "name": "arp:replaceable",
+          "value": "not verified"
+        },
+        {
+          "name": "arp:replacement",
+          "value": "not verified: the change would be made in the dependency, and taken up here by a new locked version."
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto:node_modules/@opena2a/aim-sdk/dist/arp/index.js:5918:21",
+      "name": "Ed25519",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "signature",
+          "executionEnvironment": "software-plain-ram",
+          "implementationPlatform": "generic",
+          "cryptoFunctions": [
+            "sign"
+          ],
+          "curve": "Ed25519"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "node_modules/@opena2a/aim-sdk/dist/arp/index.js",
+            "line": 5918,
+            "offset": 21,
+            "symbol": "signCanonicalHex",
+            "additionalContext": "@noble/ed25519:signAsync"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "arp:origin",
+          "value": "dependency"
+        },
+        {
+          "name": "arp:operation",
+          "value": "sign"
+        },
+        {
+          "name": "arp:source",
+          "value": "@noble/ed25519"
+        },
+        {
+          "name": "arp:source-version",
+          "value": "2.3.0"
+        },
+        {
+          "name": "arp:in-package",
+          "value": "@opena2a/aim-sdk@1.3.1"
+        },
+        {
+          "name": "arp:parameters",
+          "value": "curve=Ed25519"
+        },
+        {
+          "name": "arp:protects",
+          "value": "not verified: the call is in the dependency's code and what its result is used for was not read"
+        },
+        {
+          "name": "arp:kind",
+          "value": "classical signature"
+        },
+        {
+          "name": "arp:trusted-for",
+          "value": "not verified"
+        },
+        {
+          "name": "arp:algorithm-named-in",
+          "value": "not verified"
+        },
+        {
+          "name": "arp:replaceable",
+          "value": "not verified"
+        },
+        {
+          "name": "arp:replacement",
+          "value": "not verified: the change would be made in the dependency, and taken up here by a new locked version."
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto:node_modules/@opena2a/aim-sdk/dist/arp/index.js:5941:10",
+      "name": "the platform's random generator",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "drbg",
+          "executionEnvironment": "software-plain-ram",
+          "implementationPlatform": "generic",
+          "cryptoFunctions": [
+            "generate"
+          ]
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "node_modules/@opena2a/aim-sdk/dist/arp/index.js",
+            "line": 5941,
+            "offset": 10,
+            "symbol": "generateNonce",
+            "additionalContext": "randomBytes"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "arp:origin",
+          "value": "dependency"
+        },
+        {
+          "name": "arp:operation",
+          "value": "random"
+        },
+        {
+          "name": "arp:source",
+          "value": "node:crypto"
+        },
+        {
+          "name": "arp:source-version",
+          "value": "the Node.js that runs the package (package.json engines: ^20.19.0 || >=22.12.0); not in the lockfile"
+        },
+        {
+          "name": "arp:in-package",
+          "value": "@opena2a/aim-sdk@1.3.1"
+        },
+        {
+          "name": "arp:parameters",
+          "value": "bytes=24"
+        },
+        {
+          "name": "arp:protects",
+          "value": "not verified: the call is in the dependency's code and what its result is used for was not read"
+        },
+        {
+          "name": "arp:kind",
+          "value": "random"
+        },
+        {
+          "name": "arp:trusted-for",
+          "value": "not verified"
+        },
+        {
+          "name": "arp:algorithm-named-in",
+          "value": "not verified"
+        },
+        {
+          "name": "arp:replaceable",
+          "value": "not verified"
+        },
+        {
+          "name": "arp:replacement",
+          "value": "not verified: the change would be made in the dependency, and taken up here by a new locked version."
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto:node_modules/@opena2a/aim-sdk/dist/arp/index.js:6150:25",
+      "name": "TLS when the address given at run time is https, none when it is http; this line sets no version and no suite",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "tls"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "node_modules/@opena2a/aim-sdk/dist/arp/index.js",
+            "line": 6150,
+            "offset": 25,
+            "symbol": "submitOne",
+            "additionalContext": "fetch"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "arp:origin",
+          "value": "dependency"
+        },
+        {
+          "name": "arp:operation",
+          "value": "transport"
+        },
+        {
+          "name": "arp:source",
+          "value": "node:tls"
+        },
+        {
+          "name": "arp:source-version",
+          "value": "the Node.js that runs the package (package.json engines: ^20.19.0 || >=22.12.0); not in the lockfile"
+        },
+        {
+          "name": "arp:in-package",
+          "value": "@opena2a/aim-sdk@1.3.1"
+        },
+        {
+          "name": "arp:parameters",
+          "value": "to=`this.endpoint`"
+        },
+        {
+          "name": "arp:protects",
+          "value": "not verified: the call is in the dependency's code and what its result is used for was not read"
+        },
+        {
+          "name": "arp:kind",
+          "value": "transport"
+        },
+        {
+          "name": "arp:trusted-for",
+          "value": "not verified"
+        },
+        {
+          "name": "arp:algorithm-named-in",
+          "value": "not verified"
+        },
+        {
+          "name": "arp:replaceable",
+          "value": "not verified"
+        },
+        {
+          "name": "arp:replacement",
+          "value": "not verified: the change would be made in the dependency, and taken up here by a new locked version."
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto:test/ai-capture.test.mjs:1632:17",
+      "name": "TLS; this line sets no version and no suite",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "tls"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "test/ai-capture.test.mjs",
+            "line": 1632,
+            "offset": 17,
+            "symbol": "hooked",
+            "additionalContext": "https.request"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "arp:origin",
+          "value": "test"
+        },
+        {
+          "name": "arp:operation",
+          "value": "transport"
+        },
+        {
+          "name": "arp:source",
+          "value": "node:tls"
+        },
+        {
+          "name": "arp:source-version",
+          "value": "the Node.js that runs the package (package.json engines: ^20.19.0 || >=22.12.0); not in the lockfile"
+        },
+        {
+          "name": "arp:parameters",
+          "value": ""
+        },
+        {
+          "name": "arp:protects",
+          "value": "nothing outside the tests: a fixture, or a value a test compares"
+        },
+        {
+          "name": "arp:kind",
+          "value": "transport"
+        },
+        {
+          "name": "arp:trusted-for",
+          "value": "a test run"
+        },
+        {
+          "name": "arp:algorithm-named-in",
+          "value": "nothing made here outlives the test"
+        },
+        {
+          "name": "arp:replaceable",
+          "value": "yes"
+        },
+        {
+          "name": "arp:replacement",
+          "value": "Changed in the same commit as the code the test checks."
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto:test/ai-capture.test.mjs:1633:13",
+      "name": "TLS; this line sets no version and no suite",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "tls"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "test/ai-capture.test.mjs",
+            "line": 1633,
+            "offset": 13,
+            "symbol": "hooked",
+            "additionalContext": "https.get"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "arp:origin",
+          "value": "test"
+        },
+        {
+          "name": "arp:operation",
+          "value": "transport"
+        },
+        {
+          "name": "arp:source",
+          "value": "node:tls"
+        },
+        {
+          "name": "arp:source-version",
+          "value": "the Node.js that runs the package (package.json engines: ^20.19.0 || >=22.12.0); not in the lockfile"
+        },
+        {
+          "name": "arp:parameters",
+          "value": ""
+        },
+        {
+          "name": "arp:protects",
+          "value": "nothing outside the tests: a fixture, or a value a test compares"
+        },
+        {
+          "name": "arp:kind",
+          "value": "transport"
+        },
+        {
+          "name": "arp:trusted-for",
+          "value": "a test run"
+        },
+        {
+          "name": "arp:algorithm-named-in",
+          "value": "nothing made here outlives the test"
+        },
+        {
+          "name": "arp:replaceable",
+          "value": "yes"
+        },
+        {
+          "name": "arp:replacement",
+          "value": "Changed in the same commit as the code the test checks."
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto:test/ai-capture.test.mjs:1639:17",
+      "name": "TLS; this line sets no version and no suite",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "tls"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "test/ai-capture.test.mjs",
+            "line": 1639,
+            "offset": 17,
+            "symbol": "imported",
+            "additionalContext": "https.request"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "arp:origin",
+          "value": "test"
+        },
+        {
+          "name": "arp:operation",
+          "value": "transport"
+        },
+        {
+          "name": "arp:source",
+          "value": "node:tls"
+        },
+        {
+          "name": "arp:source-version",
+          "value": "the Node.js that runs the package (package.json engines: ^20.19.0 || >=22.12.0); not in the lockfile"
+        },
+        {
+          "name": "arp:parameters",
+          "value": ""
+        },
+        {
+          "name": "arp:protects",
+          "value": "nothing outside the tests: a fixture, or a value a test compares"
+        },
+        {
+          "name": "arp:kind",
+          "value": "transport"
+        },
+        {
+          "name": "arp:trusted-for",
+          "value": "a test run"
+        },
+        {
+          "name": "arp:algorithm-named-in",
+          "value": "nothing made here outlives the test"
+        },
+        {
+          "name": "arp:replaceable",
+          "value": "yes"
+        },
+        {
+          "name": "arp:replacement",
+          "value": "Changed in the same commit as the code the test checks."
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto:test/ai-capture.test.mjs:1640:13",
+      "name": "TLS; this line sets no version and no suite",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "tls"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "test/ai-capture.test.mjs",
+            "line": 1640,
+            "offset": 13,
+            "symbol": "imported",
+            "additionalContext": "https.get"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "arp:origin",
+          "value": "test"
+        },
+        {
+          "name": "arp:operation",
+          "value": "transport"
+        },
+        {
+          "name": "arp:source",
+          "value": "node:tls"
+        },
+        {
+          "name": "arp:source-version",
+          "value": "the Node.js that runs the package (package.json engines: ^20.19.0 || >=22.12.0); not in the lockfile"
+        },
+        {
+          "name": "arp:parameters",
+          "value": ""
+        },
+        {
+          "name": "arp:protects",
+          "value": "nothing outside the tests: a fixture, or a value a test compares"
+        },
+        {
+          "name": "arp:kind",
+          "value": "transport"
+        },
+        {
+          "name": "arp:trusted-for",
+          "value": "a test run"
+        },
+        {
+          "name": "arp:algorithm-named-in",
+          "value": "nothing made here outlives the test"
+        },
+        {
+          "name": "arp:replaceable",
+          "value": "yes"
+        },
+        {
+          "name": "arp:replacement",
+          "value": "Changed in the same commit as the code the test checks."
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto:test/home-log-and-default-actions.test.mjs:313:25",
+      "name": "SHA-256",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "hash",
+          "executionEnvironment": "software-plain-ram",
+          "implementationPlatform": "generic",
+          "cryptoFunctions": [
+            "digest"
+          ],
+          "parameterSetIdentifier": "256"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "test/home-log-and-default-actions.test.mjs",
+            "line": 313,
+            "offset": 25,
+            "symbol": "(module)",
+            "additionalContext": "createHash"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "arp:origin",
+          "value": "test"
+        },
+        {
+          "name": "arp:operation",
+          "value": "hash"
+        },
+        {
+          "name": "arp:source",
+          "value": "node:crypto"
+        },
+        {
+          "name": "arp:source-version",
+          "value": "the Node.js that runs the package (package.json engines: ^20.19.0 || >=22.12.0); not in the lockfile"
+        },
+        {
+          "name": "arp:parameters",
+          "value": "digestBits=256"
+        },
+        {
+          "name": "arp:protects",
+          "value": "nothing outside the tests: a fixture, or a value a test compares"
+        },
+        {
+          "name": "arp:kind",
+          "value": "hash"
+        },
+        {
+          "name": "arp:trusted-for",
+          "value": "a test run"
+        },
+        {
+          "name": "arp:algorithm-named-in",
+          "value": "nothing made here outlives the test"
+        },
+        {
+          "name": "arp:replaceable",
+          "value": "yes"
+        },
+        {
+          "name": "arp:replacement",
+          "value": "Changed in the same commit as the code the test checks."
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto:test/protection-source-and-sightings.test.mjs:116:61",
+      "name": "SHA-256",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "hash",
+          "executionEnvironment": "software-plain-ram",
+          "implementationPlatform": "generic",
+          "cryptoFunctions": [
+            "digest"
+          ],
+          "parameterSetIdentifier": "256"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "test/protection-source-and-sightings.test.mjs",
+            "line": 116,
+            "offset": 61,
+            "symbol": "writeBundle",
+            "additionalContext": "createHash"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "arp:origin",
+          "value": "test"
+        },
+        {
+          "name": "arp:operation",
+          "value": "hash"
+        },
+        {
+          "name": "arp:source",
+          "value": "node:crypto"
+        },
+        {
+          "name": "arp:source-version",
+          "value": "the Node.js that runs the package (package.json engines: ^20.19.0 || >=22.12.0); not in the lockfile"
+        },
+        {
+          "name": "arp:parameters",
+          "value": "digestBits=256"
+        },
+        {
+          "name": "arp:protects",
+          "value": "nothing outside the tests: a fixture, or a value a test compares"
+        },
+        {
+          "name": "arp:kind",
+          "value": "hash"
+        },
+        {
+          "name": "arp:trusted-for",
+          "value": "a test run"
+        },
+        {
+          "name": "arp:algorithm-named-in",
+          "value": "nothing made here outlives the test"
+        },
+        {
+          "name": "arp:replaceable",
+          "value": "yes"
+        },
+        {
+          "name": "arp:replacement",
+          "value": "Changed in the same commit as the code the test checks."
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto:test/protection-source-and-sightings.test.mjs:195:111",
+      "name": "SHA-256",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "hash",
+          "executionEnvironment": "software-plain-ram",
+          "implementationPlatform": "generic",
+          "cryptoFunctions": [
+            "digest"
+          ],
+          "parameterSetIdentifier": "256"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "test/protection-source-and-sightings.test.mjs",
+            "line": 195,
+            "offset": 111,
+            "symbol": "(module)",
+            "additionalContext": "createHash"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "arp:origin",
+          "value": "test"
+        },
+        {
+          "name": "arp:operation",
+          "value": "hash"
+        },
+        {
+          "name": "arp:source",
+          "value": "node:crypto"
+        },
+        {
+          "name": "arp:source-version",
+          "value": "the Node.js that runs the package (package.json engines: ^20.19.0 || >=22.12.0); not in the lockfile"
+        },
+        {
+          "name": "arp:parameters",
+          "value": "digestBits=256"
+        },
+        {
+          "name": "arp:protects",
+          "value": "nothing outside the tests: a fixture, or a value a test compares"
+        },
+        {
+          "name": "arp:kind",
+          "value": "hash"
+        },
+        {
+          "name": "arp:trusted-for",
+          "value": "a test run"
+        },
+        {
+          "name": "arp:algorithm-named-in",
+          "value": "nothing made here outlives the test"
+        },
+        {
+          "name": "arp:replaceable",
+          "value": "yes"
+        },
+        {
+          "name": "arp:replacement",
+          "value": "Changed in the same commit as the code the test checks."
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto:.gitleaks.toml:69:1",
+      "name": "none: a pattern over text",
+      "cryptoProperties": {
+        "assetType": "related-crypto-material",
+        "relatedCryptoMaterialProperties": {
+          "type": "other"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": ".gitleaks.toml",
+            "line": 69,
+            "offset": 1,
+            "symbol": "(file)",
+            "additionalContext": "rule api-key-generic"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "arp:origin",
+          "value": "detection rule"
+        },
+        {
+          "name": "arp:operation",
+          "value": "detect"
+        },
+        {
+          "name": "arp:source",
+          "value": "gitleaks, the version the workflows install"
+        },
+        {
+          "name": "arp:source-version",
+          "value": "not in the lockfile"
+        },
+        {
+          "name": "arp:parameters",
+          "value": "rule=api-key-generic"
+        },
+        {
+          "name": "arp:protects",
+          "value": "nothing of this package: the rule looks for Generic API key assignment"
+        },
+        {
+          "name": "arp:kind",
+          "value": "other"
+        },
+        {
+          "name": "arp:trusted-for",
+          "value": "a release: a rule is used until the next version of the rules"
+        },
+        {
+          "name": "arp:algorithm-named-in",
+          "value": "a rule produces no data; it reads the keys and tokens of others, whatever algorithm made them"
+        },
+        {
+          "name": "arp:replaceable",
+          "value": "yes"
+        },
+        {
+          "name": "arp:replacement",
+          "value": "Nothing to replace: a rule for a new form of key or token is added beside the old ones."
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto:.gitleaks.toml:75:1",
+      "name": "none: a pattern over text",
+      "cryptoProperties": {
+        "assetType": "related-crypto-material",
+        "relatedCryptoMaterialProperties": {
+          "type": "other"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": ".gitleaks.toml",
+            "line": 75,
+            "offset": 1,
+            "symbol": "(file)",
+            "additionalContext": "rule jwt-token"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "arp:origin",
+          "value": "detection rule"
+        },
+        {
+          "name": "arp:operation",
+          "value": "detect"
+        },
+        {
+          "name": "arp:source",
+          "value": "gitleaks, the version the workflows install"
+        },
+        {
+          "name": "arp:source-version",
+          "value": "not in the lockfile"
+        },
+        {
+          "name": "arp:parameters",
+          "value": "rule=jwt-token"
+        },
+        {
+          "name": "arp:protects",
+          "value": "nothing of this package: the rule looks for JSON Web Token"
+        },
+        {
+          "name": "arp:kind",
+          "value": "other"
+        },
+        {
+          "name": "arp:trusted-for",
+          "value": "a release: a rule is used until the next version of the rules"
+        },
+        {
+          "name": "arp:algorithm-named-in",
+          "value": "a rule produces no data; it reads the keys and tokens of others, whatever algorithm made them"
+        },
+        {
+          "name": "arp:replaceable",
+          "value": "yes"
+        },
+        {
+          "name": "arp:replacement",
+          "value": "Nothing to replace: a rule for a new form of key or token is added beside the old ones."
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto:.gitleaks.toml:81:1",
+      "name": "none: a pattern over text",
+      "cryptoProperties": {
+        "assetType": "related-crypto-material",
+        "relatedCryptoMaterialProperties": {
+          "type": "other"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": ".gitleaks.toml",
+            "line": 81,
+            "offset": 1,
+            "symbol": "(file)",
+            "additionalContext": "rule pem-private-key"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "arp:origin",
+          "value": "detection rule"
+        },
+        {
+          "name": "arp:operation",
+          "value": "detect"
+        },
+        {
+          "name": "arp:source",
+          "value": "gitleaks, the version the workflows install"
+        },
+        {
+          "name": "arp:source-version",
+          "value": "not in the lockfile"
+        },
+        {
+          "name": "arp:parameters",
+          "value": "rule=pem-private-key"
+        },
+        {
+          "name": "arp:protects",
+          "value": "nothing of this package: the rule looks for PEM-encoded private key"
+        },
+        {
+          "name": "arp:kind",
+          "value": "other"
+        },
+        {
+          "name": "arp:trusted-for",
+          "value": "a release: a rule is used until the next version of the rules"
+        },
+        {
+          "name": "arp:algorithm-named-in",
+          "value": "a rule produces no data; it reads the keys and tokens of others, whatever algorithm made them"
+        },
+        {
+          "name": "arp:replaceable",
+          "value": "yes"
+        },
+        {
+          "name": "arp:replacement",
+          "value": "Nothing to replace: a rule for a new form of key or token is added beside the old ones."
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto:.gitleaks.toml:87:1",
+      "name": "none: a pattern over text",
+      "cryptoProperties": {
+        "assetType": "related-crypto-material",
+        "relatedCryptoMaterialProperties": {
+          "type": "other"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": ".gitleaks.toml",
+            "line": 87,
+            "offset": 1,
+            "symbol": "(file)",
+            "additionalContext": "rule database-password"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "arp:origin",
+          "value": "detection rule"
+        },
+        {
+          "name": "arp:operation",
+          "value": "detect"
+        },
+        {
+          "name": "arp:source",
+          "value": "gitleaks, the version the workflows install"
+        },
+        {
+          "name": "arp:source-version",
+          "value": "not in the lockfile"
+        },
+        {
+          "name": "arp:parameters",
+          "value": "rule=database-password"
+        },
+        {
+          "name": "arp:protects",
+          "value": "nothing of this package: the rule looks for Database connection with password"
+        },
+        {
+          "name": "arp:kind",
+          "value": "other"
+        },
+        {
+          "name": "arp:trusted-for",
+          "value": "a release: a rule is used until the next version of the rules"
+        },
+        {
+          "name": "arp:algorithm-named-in",
+          "value": "a rule produces no data; it reads the keys and tokens of others, whatever algorithm made them"
+        },
+        {
+          "name": "arp:replaceable",
+          "value": "yes"
+        },
+        {
+          "name": "arp:replacement",
+          "value": "Nothing to replace: a rule for a new form of key or token is added beside the old ones."
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto:node_modules/@opena2a/aim-sdk/dist/arp/index.js:3799:5",
+      "name": "none: a pattern over text",
+      "cryptoProperties": {
+        "assetType": "related-crypto-material",
+        "relatedCryptoMaterialProperties": {
+          "type": "other"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "node_modules/@opena2a/aim-sdk/dist/arp/index.js",
+            "line": 3799,
+            "offset": 5,
+            "symbol": "dataExfiltration",
+            "additionalContext": "rule DE-002"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "arp:origin",
+          "value": "detection rule"
+        },
+        {
+          "name": "arp:operation",
+          "value": "detect"
+        },
+        {
+          "name": "arp:source",
+          "value": "@opena2a/aim-sdk"
+        },
+        {
+          "name": "arp:source-version",
+          "value": "1.3.1"
+        },
+        {
+          "name": "arp:in-package",
+          "value": "@opena2a/aim-sdk@1.3.1"
+        },
+        {
+          "name": "arp:parameters",
+          "value": "rule=DE-002"
+        },
+        {
+          "name": "arp:protects",
+          "value": "nothing of this package: the rule looks for a key, a token or a password in text, as its description in that file says"
+        },
+        {
+          "name": "arp:kind",
+          "value": "other"
+        },
+        {
+          "name": "arp:trusted-for",
+          "value": "a release: a rule is used until the next version of the rules"
+        },
+        {
+          "name": "arp:algorithm-named-in",
+          "value": "a rule produces no data; it reads the keys and tokens of others, whatever algorithm made them"
+        },
+        {
+          "name": "arp:replaceable",
+          "value": "yes"
+        },
+        {
+          "name": "arp:replacement",
+          "value": "Nothing to replace: a rule for a new form of key or token is added beside the old ones."
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto:node_modules/@opena2a/aim-sdk/dist/arp/index.js:3815:5",
+      "name": "none: a pattern over text",
+      "cryptoProperties": {
+        "assetType": "related-crypto-material",
+        "relatedCryptoMaterialProperties": {
+          "type": "other"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "node_modules/@opena2a/aim-sdk/dist/arp/index.js",
+            "line": 3815,
+            "offset": 5,
+            "symbol": "outputLeak",
+            "additionalContext": "rule OL-001"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "arp:origin",
+          "value": "detection rule"
+        },
+        {
+          "name": "arp:operation",
+          "value": "detect"
+        },
+        {
+          "name": "arp:source",
+          "value": "@opena2a/aim-sdk"
+        },
+        {
+          "name": "arp:source-version",
+          "value": "1.3.1"
+        },
+        {
+          "name": "arp:in-package",
+          "value": "@opena2a/aim-sdk@1.3.1"
+        },
+        {
+          "name": "arp:parameters",
+          "value": "rule=OL-001"
+        },
+        {
+          "name": "arp:protects",
+          "value": "nothing of this package: the rule looks for a key, a token or a password in text, as its description in that file says"
+        },
+        {
+          "name": "arp:kind",
+          "value": "other"
+        },
+        {
+          "name": "arp:trusted-for",
+          "value": "a release: a rule is used until the next version of the rules"
+        },
+        {
+          "name": "arp:algorithm-named-in",
+          "value": "a rule produces no data; it reads the keys and tokens of others, whatever algorithm made them"
+        },
+        {
+          "name": "arp:replaceable",
+          "value": "yes"
+        },
+        {
+          "name": "arp:replacement",
+          "value": "Nothing to replace: a rule for a new form of key or token is added beside the old ones."
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto:package-lock.json:27:1",
+      "name": "SHA-512",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "hash",
+          "executionEnvironment": "software-plain-ram",
+          "implementationPlatform": "generic",
+          "cryptoFunctions": [
+            "digest"
+          ],
+          "parameterSetIdentifier": "512"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "package-lock.json",
+            "line": 27,
+            "offset": 1,
+            "symbol": "(file)",
+            "additionalContext": "integrity sha512"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "arp:origin",
+          "value": "lockfile"
+        },
+        {
+          "name": "arp:operation",
+          "value": "hash"
+        },
+        {
+          "name": "arp:source",
+          "value": "npm, the version that installs"
+        },
+        {
+          "name": "arp:source-version",
+          "value": "not in the lockfile"
+        },
+        {
+          "name": "arp:parameters",
+          "value": "digestBits=512, packages=101"
+        },
+        {
+          "name": "arp:protects",
+          "value": "the archive of each of 101 locked packages, which npm checks against the digest when it installs"
+        },
+        {
+          "name": "arp:kind",
+          "value": "hash"
+        },
+        {
+          "name": "arp:trusted-for",
+          "value": "a release: until the lockfile is written again"
+        },
+        {
+          "name": "arp:algorithm-named-in",
+          "value": "named in the `sha512-` prefix of each `integrity` value"
+        },
+        {
+          "name": "arp:replaceable",
+          "value": "yes"
+        },
+        {
+          "name": "arp:replacement",
+          "value": "npm writes the digest and its name; a lockfile written by an npm that uses another digest carries the new name, and npm reads both."
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto:.github/workflows/ci.yml:46:1",
+      "name": "SHA-256",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "hash",
+          "executionEnvironment": "software-plain-ram",
+          "implementationPlatform": "generic",
+          "cryptoFunctions": [
+            "digest"
+          ],
+          "parameterSetIdentifier": "256"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": ".github/workflows/ci.yml",
+            "line": 46,
+            "offset": 1,
+            "symbol": "(file)",
+            "additionalContext": "sha256sum"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "arp:origin",
+          "value": "build"
+        },
+        {
+          "name": "arp:operation",
+          "value": "hash"
+        },
+        {
+          "name": "arp:source",
+          "value": "coreutils of the runner"
+        },
+        {
+          "name": "arp:source-version",
+          "value": "not in the lockfile"
+        },
+        {
+          "name": "arp:parameters",
+          "value": "digestBits=256"
+        },
+        {
+          "name": "arp:protects",
+          "value": "a tool the job downloads, checked against a digest written in the workflow before it runs"
+        },
+        {
+          "name": "arp:kind",
+          "value": "hash"
+        },
+        {
+          "name": "arp:trusted-for",
+          "value": "a release: until the pinned version of the tool changes"
+        },
+        {
+          "name": "arp:algorithm-named-in",
+          "value": "named in the name of the variable that holds the digest and the name of the command, both in the workflow"
+        },
+        {
+          "name": "arp:replaceable",
+          "value": "yes"
+        },
+        {
+          "name": "arp:replacement",
+          "value": "Change the command and the digest in the same line of the workflow; nothing old is read again."
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto:.github/workflows/pr-review.yml:23:1",
+      "name": "the digest git names a commit by",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "hash",
+          "executionEnvironment": "software-plain-ram",
+          "implementationPlatform": "generic",
+          "cryptoFunctions": [
+            "digest"
+          ]
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": ".github/workflows/pr-review.yml",
+            "line": 23,
+            "offset": 1,
+            "symbol": "(file)",
+            "additionalContext": "action named by commit id"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "arp:origin",
+          "value": "build"
+        },
+        {
+          "name": "arp:operation",
+          "value": "hash"
+        },
+        {
+          "name": "arp:source",
+          "value": "git, as the action host runs it"
+        },
+        {
+          "name": "arp:source-version",
+          "value": "not in the lockfile"
+        },
+        {
+          "name": "arp:parameters",
+          "value": "actions=2, idLength=40 hexadecimal characters"
+        },
+        {
+          "name": "arp:protects",
+          "value": "the code of 2 actions the workflow runs, each named by a 40-character commit id"
+        },
+        {
+          "name": "arp:kind",
+          "value": "hash"
+        },
+        {
+          "name": "arp:trusted-for",
+          "value": "a release: until the pin is moved"
+        },
+        {
+          "name": "arp:algorithm-named-in",
+          "value": "a commit id is 40 hexadecimal characters with no name of the digest; the action host decides what it means"
+        },
+        {
+          "name": "arp:replaceable",
+          "value": "no"
+        },
+        {
+          "name": "arp:replacement",
+          "value": "Not in the hands of this repository: when the action host gives commits an id of another digest, each pin is rewritten to it."
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto:.github/workflows/release.yml:40:1",
+      "name": "not verified",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "signature",
+          "executionEnvironment": "software-plain-ram",
+          "implementationPlatform": "generic",
+          "cryptoFunctions": [
+            "sign"
+          ]
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": ".github/workflows/release.yml",
+            "line": 40,
+            "offset": 1,
+            "symbol": "(file)",
+            "additionalContext": "npm publish --provenance"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "arp:origin",
+          "value": "build"
+        },
+        {
+          "name": "arp:operation",
+          "value": "sign"
+        },
+        {
+          "name": "arp:source",
+          "value": "npm and the signing service it calls"
+        },
+        {
+          "name": "arp:source-version",
+          "value": "not in the lockfile"
+        },
+        {
+          "name": "arp:parameters",
+          "value": "by=npm publish --provenance"
+        },
+        {
+          "name": "arp:protects",
+          "value": "the statement of which workflow run built a published version of the package"
+        },
+        {
+          "name": "arp:kind",
+          "value": "other"
+        },
+        {
+          "name": "arp:trusted-for",
+          "value": "years: for as long as a published version is installed"
+        },
+        {
+          "name": "arp:algorithm-named-in",
+          "value": "not verified: the attestation is made outside this repository and is not read here"
+        },
+        {
+          "name": "arp:replaceable",
+          "value": "not verified"
+        },
+        {
+          "name": "arp:replacement",
+          "value": "Not in the hands of this repository: the algorithm is chosen by npm and the signing service, and a change there is taken up by the npm the workflow runs."
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto:.github/workflows/release.yml:59:1",
+      "name": "the digest git names a commit by",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "hash",
+          "executionEnvironment": "software-plain-ram",
+          "implementationPlatform": "generic",
+          "cryptoFunctions": [
+            "digest"
+          ]
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": ".github/workflows/release.yml",
+            "line": 59,
+            "offset": 1,
+            "symbol": "(file)",
+            "additionalContext": "action named by commit id"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "arp:origin",
+          "value": "build"
+        },
+        {
+          "name": "arp:operation",
+          "value": "hash"
+        },
+        {
+          "name": "arp:source",
+          "value": "git, as the action host runs it"
+        },
+        {
+          "name": "arp:source-version",
+          "value": "not in the lockfile"
+        },
+        {
+          "name": "arp:parameters",
+          "value": "actions=1, idLength=40 hexadecimal characters"
+        },
+        {
+          "name": "arp:protects",
+          "value": "the code of 1 action the workflow runs, each named by a 40-character commit id"
+        },
+        {
+          "name": "arp:kind",
+          "value": "hash"
+        },
+        {
+          "name": "arp:trusted-for",
+          "value": "a release: until the pin is moved"
+        },
+        {
+          "name": "arp:algorithm-named-in",
+          "value": "a commit id is 40 hexadecimal characters with no name of the digest; the action host decides what it means"
+        },
+        {
+          "name": "arp:replaceable",
+          "value": "no"
+        },
+        {
+          "name": "arp:replacement",
+          "value": "Not in the hands of this repository: when the action host gives commits an id of another digest, each pin is rewritten to it."
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto:.github/workflows/security.yml:40:1",
+      "name": "the digest git names a commit by",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "hash",
+          "executionEnvironment": "software-plain-ram",
+          "implementationPlatform": "generic",
+          "cryptoFunctions": [
+            "digest"
+          ]
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": ".github/workflows/security.yml",
+            "line": 40,
+            "offset": 1,
+            "symbol": "(file)",
+            "additionalContext": "action named by commit id"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "arp:origin",
+          "value": "build"
+        },
+        {
+          "name": "arp:operation",
+          "value": "hash"
+        },
+        {
+          "name": "arp:source",
+          "value": "git, as the action host runs it"
+        },
+        {
+          "name": "arp:source-version",
+          "value": "not in the lockfile"
+        },
+        {
+          "name": "arp:parameters",
+          "value": "actions=8, idLength=40 hexadecimal characters"
+        },
+        {
+          "name": "arp:protects",
+          "value": "the code of 8 actions the workflow runs, each named by a 40-character commit id"
+        },
+        {
+          "name": "arp:kind",
+          "value": "hash"
+        },
+        {
+          "name": "arp:trusted-for",
+          "value": "a release: until the pin is moved"
+        },
+        {
+          "name": "arp:algorithm-named-in",
+          "value": "a commit id is 40 hexadecimal characters with no name of the digest; the action host decides what it means"
+        },
+        {
+          "name": "arp:replaceable",
+          "value": "no"
+        },
+        {
+          "name": "arp:replacement",
+          "value": "Not in the hands of this repository: when the action host gives commits an id of another digest, each pin is rewritten to it."
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto:.github/workflows/security.yml:57:1",
+      "name": "SHA-256",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "hash",
+          "executionEnvironment": "software-plain-ram",
+          "implementationPlatform": "generic",
+          "cryptoFunctions": [
+            "digest"
+          ],
+          "parameterSetIdentifier": "256"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": ".github/workflows/security.yml",
+            "line": 57,
+            "offset": 1,
+            "symbol": "(file)",
+            "additionalContext": "sha256sum"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "arp:origin",
+          "value": "build"
+        },
+        {
+          "name": "arp:operation",
+          "value": "hash"
+        },
+        {
+          "name": "arp:source",
+          "value": "coreutils of the runner"
+        },
+        {
+          "name": "arp:source-version",
+          "value": "not in the lockfile"
+        },
+        {
+          "name": "arp:parameters",
+          "value": "digestBits=256"
+        },
+        {
+          "name": "arp:protects",
+          "value": "a tool the job downloads, checked against a digest written in the workflow before it runs"
+        },
+        {
+          "name": "arp:kind",
+          "value": "hash"
+        },
+        {
+          "name": "arp:trusted-for",
+          "value": "a release: until the pinned version of the tool changes"
+        },
+        {
+          "name": "arp:algorithm-named-in",
+          "value": "named in the name of the variable that holds the digest and the name of the command, both in the workflow"
+        },
+        {
+          "name": "arp:replaceable",
+          "value": "yes"
+        },
+        {
+          "name": "arp:replacement",
+          "value": "Change the command and the digest in the same line of the workflow; nothing old is read again."
+        }
+      ]
+    }
+  ],
+  "dependencies": [
+    {
+      "ref": "pkg:npm/agent-runtime-protection@0.4.0",
+      "dependsOn": [
+        "crypto:src/ai-capture.ts:410:58",
+        "crypto:src/protection-source.ts:141:20",
+        "crypto:src/runtime.ts:381:32",
+        "crypto:node_modules/@opena2a/aim-sdk/dist/arp/index.js:188:11",
+        "crypto:node_modules/@opena2a/aim-sdk/dist/arp/index.js:611:49",
+        "crypto:node_modules/@opena2a/aim-sdk/dist/arp/index.js:645:49",
+        "crypto:node_modules/@opena2a/aim-sdk/dist/arp/index.js:1388:14",
+        "crypto:node_modules/@opena2a/aim-sdk/dist/arp/index.js:1390:14",
+        "crypto:node_modules/@opena2a/aim-sdk/dist/arp/index.js:1392:14",
+        "crypto:node_modules/@opena2a/aim-sdk/dist/arp/index.js:1435:26",
+        "crypto:node_modules/@opena2a/aim-sdk/dist/arp/index.js:2007:10",
+        "crypto:node_modules/@opena2a/aim-sdk/dist/arp/index.js:2037:14",
+        "crypto:node_modules/@opena2a/aim-sdk/dist/arp/index.js:2059:14",
+        "crypto:node_modules/@opena2a/aim-sdk/dist/arp/index.js:2081:45",
+        "crypto:node_modules/@opena2a/aim-sdk/dist/arp/index.js:2220:22",
+        "crypto:node_modules/@opena2a/aim-sdk/dist/arp/index.js:2296:16",
+        "crypto:node_modules/@opena2a/aim-sdk/dist/arp/index.js:2358:16",
+        "crypto:node_modules/@opena2a/aim-sdk/dist/arp/index.js:2509:13",
+        "crypto:node_modules/@opena2a/aim-sdk/dist/arp/index.js:4802:27",
+        "crypto:node_modules/@opena2a/aim-sdk/dist/arp/index.js:5406:12",
+        "crypto:node_modules/@opena2a/aim-sdk/dist/arp/index.js:5411:10",
+        "crypto:node_modules/@opena2a/aim-sdk/dist/arp/index.js:5514:28",
+        "crypto:node_modules/@opena2a/aim-sdk/dist/arp/index.js:5798:10",
+        "crypto:node_modules/@opena2a/aim-sdk/dist/arp/index.js:5822:18",
+        "crypto:node_modules/@opena2a/aim-sdk/dist/arp/index.js:5836:14",
+        "crypto:node_modules/@opena2a/aim-sdk/dist/arp/index.js:5843:15",
+        "crypto:node_modules/@opena2a/aim-sdk/dist/arp/index.js:5849:10",
+        "crypto:node_modules/@opena2a/aim-sdk/dist/arp/index.js:5886:16",
+        "crypto:node_modules/@opena2a/aim-sdk/dist/arp/index.js:5900:14",
+        "crypto:node_modules/@opena2a/aim-sdk/dist/arp/index.js:5913:21",
+        "crypto:node_modules/@opena2a/aim-sdk/dist/arp/index.js:5918:21",
+        "crypto:node_modules/@opena2a/aim-sdk/dist/arp/index.js:5941:10",
+        "crypto:node_modules/@opena2a/aim-sdk/dist/arp/index.js:6150:25",
+        "crypto:test/ai-capture.test.mjs:1632:17",
+        "crypto:test/ai-capture.test.mjs:1633:13",
+        "crypto:test/ai-capture.test.mjs:1639:17",
+        "crypto:test/ai-capture.test.mjs:1640:13",
+        "crypto:test/home-log-and-default-actions.test.mjs:313:25",
+        "crypto:test/protection-source-and-sightings.test.mjs:116:61",
+        "crypto:test/protection-source-and-sightings.test.mjs:195:111",
+        "crypto:.gitleaks.toml:69:1",
+        "crypto:.gitleaks.toml:75:1",
+        "crypto:.gitleaks.toml:81:1",
+        "crypto:.gitleaks.toml:87:1",
+        "crypto:node_modules/@opena2a/aim-sdk/dist/arp/index.js:3799:5",
+        "crypto:node_modules/@opena2a/aim-sdk/dist/arp/index.js:3815:5",
+        "crypto:package-lock.json:27:1",
+        "crypto:.github/workflows/ci.yml:46:1",
+        "crypto:.github/workflows/pr-review.yml:23:1",
+        "crypto:.github/workflows/release.yml:40:1",
+        "crypto:.github/workflows/release.yml:59:1",
+        "crypto:.github/workflows/security.yml:40:1",
+        "crypto:.github/workflows/security.yml:57:1"
+      ]
+    }
+  ]
+}
