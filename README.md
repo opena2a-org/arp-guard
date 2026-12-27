@@ -37,13 +37,15 @@ Before you start the runtime monitor in [Runtime monitoring](#runtime-monitoring
 
 ## What `npm install` delivers today
 
-This README describes `main`, which is not yet published, and `npm install arp-guard` installs the release on npm ([Renamed from arp-guard](#renamed-from-arp-guard)).
+This README describes the version of the package it comes with, and `npm install arp-guard` installs the latest release on npm, which can be an earlier one.
 
-[docs/install.md](https://github.com/opena2a-org/arp-guard/blob/main/docs/install.md#what-npm-install-delivers-today) says how that release differs from `main` and what the Quick Start block prints on it.
+To see which, run `npm view arp-guard dependencies`: if it prints `hackmyagent`, the scanner, the latest release is from before the rename ([Renamed from arp-guard](#renamed-from-arp-guard)).
 
-In that release, L2 is on by default and its default adapter picks a destination from the environment: `ANTHROPIC_API_KEY` if set, otherwise `OPENAI_API_KEY`, otherwise a local Ollama at `localhost:11434`. On `main`, L2 is allowed no call unless the config names an `intelligence.adapter` other than the default one (`agent-proxy`): otherwise the package sets `intelligence.maxCallsPerHour` to 0, whether or not a key is in the environment.
+[docs/install.md](https://github.com/opena2a-org/arp-guard/blob/main/docs/install.md#what-npm-install-delivers-today) says how such a release differs from this version and what the Quick Start block prints on it.
 
-In that release on a machine that exports one of those keys, and on `main` only when the config also names that vendor's adapter (`anthropic` or `openai`), qualifying events, including the first 100 characters of a child process command line, are sent to that vendor, authenticated with your own key and billed to your own account.
+In a release that depends on `hackmyagent`, L2 is on by default and its default adapter picks a destination from the environment: `ANTHROPIC_API_KEY` if set, otherwise `OPENAI_API_KEY`, otherwise a local Ollama at `localhost:11434`. In this version, L2 is allowed no call unless the config names an `intelligence.adapter` other than the default one (`agent-proxy`): otherwise the package sets `intelligence.maxCallsPerHour` to 0, whether or not a key is in the environment.
+
+In such a release on a machine that exports one of those keys, and in this version only when the config also names that vendor's adapter (`anthropic` or `openai`), qualifying events, including the first 100 characters of a child process command line, are sent to that vendor, authenticated with your own key and billed to your own account.
 
 To stop it, pass `intelligence: { enabled: false }` in the constructor config:
 
@@ -66,9 +68,9 @@ To keep L2 and the twin while sending nothing off the machine, set `intelligence
 
 ## Renamed from arp-guard
 
-On `main`, `package.json` names this package `agent-runtime-protection`, and `arp-guard` is a shim that re-exports it, so an import of `arp-guard` gets the same exports.
+This package is named `agent-runtime-protection`, and `arp-guard`, its earlier name, is a shim that re-exports it, so an import of `arp-guard` gets the same exports.
 
-`agent-runtime-protection` has no release on npm, so this README installs and imports `arp-guard`, the name the release on npm is published under.
+This README installs and imports `arp-guard`, the name that installs a release from before the rename as well as one from after it.
 
 [docs/install.md](https://github.com/opena2a-org/arp-guard/blob/main/docs/install.md#renamed-from-arp-guard) gives the release numbers.
 
@@ -219,7 +221,7 @@ This package's own version is in its `package.json`, which `require('arp-guard/p
 
 ## Documentation
 
-- [Install](https://github.com/opena2a-org/arp-guard/blob/main/docs/install.md): what the release on npm delivers, how it differs from `main`, and the rename from `arp-guard`
+- [Install](https://github.com/opena2a-org/arp-guard/blob/main/docs/install.md): what `npm install` delivers, how the last release before the rename differs from `main`, and the rename from `arp-guard`
 - [Runtime monitoring](https://github.com/opena2a-org/arp-guard/blob/main/docs/runtime-monitoring.md): AI-layer capture, the MCP and A2A interceptors, file operations, process spawns, the default rules, the protection source, sightings, and the files ARP writes
 - [How it works](https://github.com/opena2a-org/arp-guard/blob/main/docs/how-it-works.md): when the intelligence stack sends an event to L2, its defaults, and where the engine lives
 - [Benchmark](https://github.com/opena2a-org/arp-guard/blob/main/docs/benchmark.md): OASB, and how to read its results as coverage of this package
