@@ -30,7 +30,7 @@ local.
 The runtime engine lives in the AIM agent-side SDK, at `@opena2a/aim-sdk/arp`. The
 product boundary is by time: scan at rest with HackMyAgent, protect at runtime with ARP.
 
-On `main`, this package re-exports that module directly, on an exact SDK pin, so installing it no longer pulls in the scanner or its model runtime. The published 0.3.0 does not do this yet: it resolves the engine through `hackmyagent`, as [What `npm install` delivers today](install.md#what-npm-install-delivers-today) describes. Importing `@opena2a/aim-sdk/arp` yourself gets you the same engine; use this package when you want ARP as a standalone dependency.
+From 0.4.0, this package re-exports that module directly, on an exact SDK pin, so installing it no longer pulls in the scanner or its model runtime. 0.3.0 does not: it resolves the engine through `hackmyagent`, as [What `npm install` delivers today](install.md#what-npm-install-delivers-today) describes. Importing `@opena2a/aim-sdk/arp` yourself gets you the same engine; use this package when you want ARP as a standalone dependency.
 
 ## AI-layer patterns
 

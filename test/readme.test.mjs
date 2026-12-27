@@ -26,10 +26,11 @@ const readme = readFileSync(join(root, 'README.md'), 'utf8').split('\n')
 const benchmarkPage = readFileSync(join(root, 'docs', 'benchmark.md'), 'utf8').split('\n')
 const runtimePage = readFileSync(join(root, 'docs', 'runtime-monitoring.md'), 'utf8').split('\n')
 
-// The README installs and imports the package under the name its release on
-// npm is published under. `agent-runtime-protection`, the name package.json
-// gives on `main`, has no release on npm: while the Quick Start installed it,
-// the first command a reader pasted failed with a 404.
+// The README installs and imports the package under the name 0.3.0 is published
+// under, which is the shim's name from 0.4.0, so it installs either release.
+// `agent-runtime-protection`, the name package.json gives, had no release on
+// npm before 0.4.0: while the Quick Start installed it, the first command a
+// reader pasted failed with a 404.
 const PUBLISHED = 'arp-guard'
 const INSTALL = `npm install ${PUBLISHED}`
 
@@ -156,6 +157,33 @@ test('the README names no release number and no date', () => {
 test('docs/install.md gives the last release published as arp-guard', () => {
   const page = readFileSync(join(root, 'docs', 'install.md'), 'utf8').split('\n')
   assert.match(sectionText(page, '## Renamed from arp-guard'), /published as `arp-guard` up to \d+\.\d+\.\d+\./)
+})
+
+// These pages ship in the package, so what they say of the release on npm is
+// read after the publish as well as before it. A sentence that calls `main` or
+// 0.4.0 unpublished is false in the release that carries it.
+const UNPUBLISHED = /\bunpublished\b|\bnot (?:yet )?(?:been )?published\b|\bno release on npm\b|\bNeither name has\b|\brelease on npm today\b|\bwhen \d+\.\d+\.\d+ is published\b/i
+
+test('the README, docs/install.md and docs/how-it-works.md do not call `main` or its release unpublished', () => {
+  for (const said of [
+    'This README describes `main`, which is not yet published, and',
+    '`agent-runtime-protection` has no release on npm, so',
+    'The release on npm today is 0.3.0',
+    'This changes when 0.4.0 is published.',
+  ]) assert.match(said, UNPUBLISHED)
+  for (const path of ['README.md', 'docs/install.md', 'docs/how-it-works.md']) {
+    const text = readFileSync(join(root, path), 'utf8').replace(/\s+/g, ' ')
+    assert.doesNotMatch(text, UNPUBLISHED, `${path} calls \`main\` or its release unpublished`)
+  }
+})
+
+// Until the release after the rename is on npm, the README's install line
+// installs one that lets L2 call a vendor by default, so the README says how to
+// tell which release that is before it is installed.
+test('the README says how to tell a release from before the rename, whose L2 default differs', () => {
+  const text = sectionText(readme, '## What `npm install` delivers today')
+  assert.ok(text.includes('`npm view arp-guard dependencies`'), 'the section gives no command that tells the releases apart')
+  assert.match(text, /In a release that depends on `hackmyagent`, L2 is on by default/)
 })
 
 // The package of each `npm install`, and of each `require` and `import` that is
