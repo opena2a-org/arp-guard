@@ -1,6 +1,6 @@
 # Agent Runtime Protection (ARP)
 
-EDR for AI agents. Monitors agent processes, network and filesystem, and scans the AI-layer traffic the agent passes to it (prompts, MCP tool calls, A2A messages), then detects and enforces, across three layers: rule-based, statistical, and LLM-assisted.
+Runtime protection for AI agents: what endpoint detection and response is for machines. It monitors agent processes, network and filesystem, and scans the AI-layer traffic the agent passes to it (prompts, MCP tool calls, A2A messages), then detects and enforces, across three layers: rule-based, statistical, and, only when the config names a model adapter, LLM-assisted.
 
 ```bash
 npm install arp-guard
