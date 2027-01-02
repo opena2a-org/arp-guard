@@ -1,7 +1,7 @@
 # Status: beta
 
 **Stage:** beta
-**Maintenance horizon:** actively maintained through 2026-12-31, status reviewed quarterly
+**Maintenance horizon:** actively maintained through 2027-12-31, status reviewed quarterly
 **Maintainer wanted:** no
 
 ## Stage definitions
